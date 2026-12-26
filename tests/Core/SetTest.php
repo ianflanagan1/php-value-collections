@@ -1,0 +1,361 @@
+<?php
+
+declare(strict_types=1);
+
+namespace IanFlanagan\PhpValueCollections\Tests\Core;
+
+use DateTimeImmutable;
+use IanFlanagan\PhpResultObject\Core\Failure;
+use IanFlanagan\PhpResultObject\Core\ResultErrorInterface;
+use IanFlanagan\PhpResultObject\Core\Results;
+use IanFlanagan\PhpResultObject\Core\ResultUnion;
+use IanFlanagan\PhpResultObject\Core\Value;
+use IanFlanagan\PhpValueCollections\Core\Bag;
+use IanFlanagan\PhpValueCollections\Core\Set;
+use IanFlanagan\PhpValueCollections\Tests\Fixtures\Appointment;
+use IanFlanagan\PhpValueCollections\Tests\Fixtures\Circle;
+use IanFlanagan\PhpValueCollections\Tests\Fixtures\Currency;
+use IanFlanagan\PhpValueCollections\Tests\Fixtures\Money;
+use IanFlanagan\PhpValueCollections\Tests\Fixtures\Price;
+use IanFlanagan\PhpValueCollections\Tests\Fixtures\Reading;
+use IanFlanagan\PhpValueCollections\Tests\Fixtures\Shape;
+use IanFlanagan\PhpValueCollections\Tests\Fixtures\Sku;
+use IanFlanagan\PhpValueCollections\Tests\Fixtures\Square;
+use IanFlanagan\PhpValueCollections\Tests\Fixtures\Unit;
+use IanFlanagan\PhpValueEquality\Core\Equality;
+use IanFlanagan\PhpValueEquality\Core\KeyError;
+use IanFlanagan\PhpValueEquality\Testing\EqualityAssertion;
+use PHPUnit\Framework\TestCase;
+use UnitEnum;
+
+final class SetTest extends TestCase
+{
+    public function test_an_empty_set_holds_nothing(): void
+    {
+        $this->assertSame(0, Set::empty()->size());
+        $this->assertSame([], Set::empty()->toList());
+        $this->assertFalse(Set::empty()->has('a'));
+    }
+
+    public function test_a_set_from_an_empty_list_equals_the_empty_set(): void
+    {
+        EqualityAssertion::assertEqual(Set::empty(), $this->set(members: []));
+    }
+
+    public function test_a_set_from_a_list_holds_each_element(): void
+    {
+        $set = $this->set([Sku::of('A1'), Sku::of('B2')]);
+
+        $this->assertSame(2, $set->size());
+        $this->assertTrue($set->has(Sku::of('A1')));
+        $this->assertTrue($set->has(Sku::of('B2')));
+    }
+
+    public function test_a_set_has_a_member_equal_to_the_one_asked_for_whichever_instance_it_is(): void
+    {
+        $held = Money::of(minorUnits: 500, currency: Currency::Eur);
+        $set = $this->set([$held]);
+
+        $this->assertTrue($set->has($held));
+        $this->assertTrue($set->has(Money::of(minorUnits: 500, currency: Currency::Eur)));
+    }
+
+    public function test_a_set_does_not_have_a_value_that_differs_from_each_member(): void
+    {
+        $set = $this->set([Money::of(minorUnits: 500, currency: Currency::Eur)]);
+
+        $this->assertFalse($set->has(Money::of(minorUnits: 501, currency: Currency::Eur)));
+        $this->assertFalse($set->has(Money::of(minorUnits: 500, currency: Currency::Usd)));
+        $this->assertFalse($set->has(Price::of(minorUnits: 500, currency: Currency::Eur)));
+        $this->assertFalse($set->has(member: 500));
+    }
+
+    public function test_a_set_tells_a_string_of_digits_from_the_integer_and_from_another_spelling_of_the_number(): void
+    {
+        $set = $this->set(['42', '007']);
+
+        $this->assertTrue($set->has('42'));
+        $this->assertTrue($set->has('007'));
+        $this->assertFalse($set->has(member: 42));
+        $this->assertFalse($set->has('7'));
+        $this->assertFalse($set->has('042'));
+        $this->assertSame(['42', '007'], $set->toList());
+    }
+
+    public function test_a_set_tells_two_ids_whose_text_reads_as_the_same_number_apart(): void
+    {
+        $set = $this->set([Sku::of('1e3')]);
+
+        $this->assertTrue($set->has(Sku::of('1e3')));
+        $this->assertFalse($set->has(Sku::of('1000')));
+    }
+
+    public function test_a_set_holds_enum_cases_strings_and_integers(): void
+    {
+        $set = $this->set([Currency::Eur, Unit::Each, 'EUR', 7]);
+
+        $this->assertSame(4, $set->size());
+        $this->assertTrue($set->has(Currency::Eur));
+        $this->assertTrue($set->has(Unit::Each));
+        $this->assertTrue($set->has('EUR'));
+        $this->assertTrue($set->has(member: 7));
+        $this->assertFalse($set->has(Currency::Usd));
+        $this->assertFalse($set->has('7'));
+    }
+
+    public function test_a_set_from_a_list_keeps_the_first_of_equal_elements(): void
+    {
+        $set = $this->set([Sku::of('A1'), Sku::of('B2'), Sku::of('A1'), Sku::of('C3'), Sku::of('B2')]);
+
+        $this->assertSame(3, $set->size());
+        EqualityAssertion::assertEqual([Sku::of('A1'), Sku::of('B2'), Sku::of('C3')], $set->toList());
+    }
+
+    public function test_a_set_lists_its_members_in_the_order_they_were_added(): void
+    {
+        EqualityAssertion::assertEqual(
+            [Sku::of('C3'), Sku::of('A1'), Sku::of('B2')],
+            $this->set([Sku::of('C3'), Sku::of('A1'), Sku::of('B2')])->toList(),
+        );
+        $this->assertSame([3, 1, 2], $this->set([3, 1, 2])->toList());
+    }
+
+    public function test_two_sets_with_the_same_members_are_equal_in_whatever_order_each_was_filled(): void
+    {
+        EqualityAssertion::assertEqual(
+            $this->set([Sku::of('A1'), Sku::of('B2'), Sku::of('C3')]),
+            $this->set([Sku::of('C3'), Sku::of('A1'), Sku::of('B2'), Sku::of('A1')]),
+        );
+    }
+
+    public function test_two_sets_that_differ_in_one_member_differ(): void
+    {
+        $this->assertFalse(Equality::equal($this->set([Sku::of('A1'), Sku::of('B2')]), $this->set([Sku::of('A1'), Sku::of('C3')])));
+        $this->assertFalse(Equality::equal($this->set([Sku::of('A1'), Sku::of('B2')]), $this->set([Sku::of('A1')])));
+        $this->assertFalse(Equality::equal($this->set([Sku::of('A1')]), $this->set([Sku::of('A1'), Sku::of('B2')])));
+        $this->assertFalse(Equality::equal($this->set([1]), $this->set(['1'])));
+        $this->assertFalse(Equality::equal($this->set([Money::of(minorUnits: 500, currency: Currency::Eur)]), $this->set([Price::of(minorUnits: 500, currency: Currency::Eur)])));
+    }
+
+    public function test_a_set_with_a_new_member_holds_it_after_the_others(): void
+    {
+        $set = $this->set([Sku::of('A1'), Sku::of('B2')]);
+
+        $with = $this->succeeded($set->with(Sku::of('C3')));
+        $this->assertTrue($with->has(Sku::of('C3')));
+        EqualityAssertion::assertEqual([Sku::of('A1'), Sku::of('B2'), Sku::of('C3')], $with->toList());
+    }
+
+    public function test_adding_a_member_leaves_the_set_it_was_added_to_as_it_was(): void
+    {
+        $set = $this->set([Sku::of('A1')]);
+
+        $with = $this->succeeded($set->with(Sku::of('B2')));
+        $this->assertFalse($set->has(Sku::of('B2')));
+        EqualityAssertion::assertEqual([Sku::of('A1')], $set->toList());
+    }
+
+    public function test_a_set_with_a_member_it_already_holds_equals_the_set_and_keeps_the_members_place(): void
+    {
+        $set = $this->set([Sku::of('A1'), Sku::of('B2'), Sku::of('C3')]);
+
+        $with = $this->succeeded($set->with(Sku::of('A1')));
+        EqualityAssertion::assertEqual($set, $with);
+        EqualityAssertion::assertEqual([Sku::of('A1'), Sku::of('B2'), Sku::of('C3')], $with->toList());
+    }
+
+    public function test_the_empty_set_with_a_member_holds_that_member(): void
+    {
+        $with = $this->succeeded(Set::empty()->with(Sku::of('A1')));
+        EqualityAssertion::assertEqual($this->set([Sku::of('A1')]), $with);
+    }
+
+    public function test_a_set_without_a_member_holds_the_rest_in_their_order(): void
+    {
+        $set = $this->set([Sku::of('A1'), Sku::of('B2'), Sku::of('C3')]);
+
+        $without = $set->without(Sku::of('B2'));
+
+        $this->assertFalse($without->has(Sku::of('B2')));
+        EqualityAssertion::assertEqual([Sku::of('A1'), Sku::of('C3')], $without->toList());
+    }
+
+    public function test_removing_a_member_leaves_the_set_it_was_removed_from_as_it_was(): void
+    {
+        $set = $this->set([Sku::of('A1'), Sku::of('B2')]);
+
+        $without = $set->without(Sku::of('B2'));
+
+        $this->assertSame(1, $without->size());
+        $this->assertTrue($set->has(Sku::of('B2')));
+        $this->assertSame(2, $set->size());
+    }
+
+    public function test_a_set_without_a_value_it_does_not_hold_equals_the_set(): void
+    {
+        $set = $this->set([Sku::of('A1'), Sku::of('B2')]);
+
+        EqualityAssertion::assertEqual($set, $set->without(Sku::of('C3')));
+        EqualityAssertion::assertEqual(Set::empty(), Set::empty()->without(Sku::of('C3')));
+    }
+
+    public function test_the_union_of_two_sets_holds_the_members_of_the_first_and_then_those_only_the_second_holds(): void
+    {
+        $union = $this->set([Sku::of('A1'), Sku::of('B2')])->union($this->set([Sku::of('C3'), Sku::of('B2'), Sku::of('D4')]));
+
+        EqualityAssertion::assertEqual([Sku::of('A1'), Sku::of('B2'), Sku::of('C3'), Sku::of('D4')], $union->toList());
+    }
+
+    public function test_the_union_of_a_set_and_the_empty_set_equals_the_set(): void
+    {
+        $set = $this->set([Sku::of('A1'), Sku::of('B2')]);
+
+        EqualityAssertion::assertEqual($set, $set->union(Set::empty()));
+        EqualityAssertion::assertEqual($set, Set::empty()->union($set));
+    }
+
+    public function test_the_union_of_sets_of_two_variants_is_a_set_of_their_sealed_union(): void
+    {
+        $shapes = $this->set([Circle::of(size: 3)])->union($this->set([Square::of(size: 3)]));
+
+        $this->assertSame(2, $this->sizeOfShapes($shapes));
+        $this->assertSame(1, $this->sizeOfShapes($this->set([Circle::of(size: 3)])));
+        $this->assertSame(0, $this->sizeOfShapes(Set::empty()));
+    }
+
+    public function test_the_intersection_of_two_sets_holds_the_members_of_the_first_that_the_second_holds_in_the_firsts_order(): void
+    {
+        $intersection = $this->set([Sku::of('A1'), Sku::of('B2'), Sku::of('C3')])
+            ->intersection($this->set([Sku::of('C3'), Sku::of('D4'), Sku::of('A1')]));
+
+        EqualityAssertion::assertEqual([Sku::of('A1'), Sku::of('C3')], $intersection->toList());
+    }
+
+    public function test_the_intersection_of_two_sets_with_no_member_in_common_is_the_empty_set(): void
+    {
+        EqualityAssertion::assertEqual(Set::empty(), $this->set([Sku::of('A1')])->intersection($this->set([Sku::of('B2')])));
+        EqualityAssertion::assertEqual(Set::empty(), $this->set([1])->intersection($this->set(['1'])));
+    }
+
+    public function test_the_difference_of_two_sets_holds_the_members_of_the_first_that_the_second_does_not_hold(): void
+    {
+        $difference = $this->set([Sku::of('A1'), Sku::of('B2'), Sku::of('C3')])
+            ->difference($this->set([Sku::of('B2'), Sku::of('D4')]));
+
+        EqualityAssertion::assertEqual([Sku::of('A1'), Sku::of('C3')], $difference->toList());
+    }
+
+    public function test_the_difference_of_a_set_and_itself_is_the_empty_set(): void
+    {
+        $set = $this->set([Sku::of('A1'), Sku::of('B2')]);
+
+        EqualityAssertion::assertEqual(Set::empty(), $set->difference($set));
+        EqualityAssertion::assertEqual($set, $set->difference(Set::empty()));
+    }
+
+    public function test_a_set_is_a_value_so_a_set_holds_sets_and_finds_one_whatever_order_it_was_filled_in(): void
+    {
+        $sets = $this->set([$this->set([1, 2]), $this->set([3])]);
+
+        $this->assertTrue($sets->has($this->set([2, 1])));
+        $this->assertFalse($sets->has($this->set([1])));
+
+        $with = $this->succeeded($sets->with($this->set([2, 1])));
+        $this->assertSame(2, $with->size());
+    }
+
+    public function test_a_set_from_a_bag_holds_each_of_the_bags_members_once_in_the_order_they_were_added(): void
+    {
+        $bag = $this->succeeded(Bag::fromList([Sku::of('B2'), Sku::of('A1'), Sku::of('B2'), Sku::of('C3'), Sku::of('A1')]));
+
+        $set = Set::fromBag($bag);
+
+        $this->assertSame(3, $set->size());
+        EqualityAssertion::assertEqual([Sku::of('B2'), Sku::of('A1'), Sku::of('C3')], $set->toList());
+    }
+
+    public function test_a_set_from_the_empty_bag_is_the_empty_set(): void
+    {
+        EqualityAssertion::assertEqual(Set::empty(), Set::fromBag(Bag::empty()));
+    }
+
+    public function test_a_list_with_a_member_that_holds_an_object_that_is_no_value_makes_no_set(): void
+    {
+        EqualityAssertion::assertEqual(
+            Failure::of(KeyError::NotAValue),
+            Set::fromList([Appointment::at(new DateTimeImmutable('2026-01-01'))]),
+        );
+        EqualityAssertion::assertEqual(
+            Failure::of(KeyError::NotAValue),
+            Set::fromList([Sku::of('A1'), Appointment::at(new DateTimeImmutable('2026-01-01'))]),
+        );
+    }
+
+    public function test_a_list_with_a_member_that_holds_a_float_that_is_not_a_number_makes_no_set(): void
+    {
+        EqualityAssertion::assertEqual(Failure::of(KeyError::NotANumber), Set::fromList([Reading::of(level: 1.5), Reading::of(NAN)]));
+    }
+
+    public function test_a_set_does_not_take_a_member_that_has_no_key(): void
+    {
+        $set = $this->set([Reading::of(level: 1.5)]);
+
+        EqualityAssertion::assertEqual(Failure::of(KeyError::NotANumber), $set->with(Reading::of(NAN)));
+        EqualityAssertion::assertEqual(Failure::of(KeyError::NotAValue), $set->with(Appointment::at(new DateTimeImmutable('2026-01-01'))));
+        $this->assertSame(1, $set->size());
+    }
+
+    public function test_a_set_does_not_have_a_value_that_has_no_key_since_it_equals_no_member(): void
+    {
+        $set = $this->set([Reading::of(level: 1.5)]);
+
+        $this->assertFalse($set->has(Reading::of(NAN)));
+        $this->assertFalse($set->has(Appointment::at(new DateTimeImmutable('2026-01-01'))));
+    }
+
+    public function test_a_set_without_a_value_that_has_no_key_equals_the_set(): void
+    {
+        $set = $this->set([Reading::of(level: 1.5)]);
+
+        EqualityAssertion::assertEqual($set, $set->without(Reading::of(NAN)));
+        EqualityAssertion::assertEqual($set, $set->without(Appointment::at(new DateTimeImmutable('2026-01-01'))));
+    }
+
+    /**
+     * @template T of Value|UnitEnum|string|int
+     *
+     * @param  list<T>  $members
+     * @return Set<T>
+     */
+    private function set(array $members): Set
+    {
+        return $this->succeeded(Set::fromList($members));
+    }
+
+    /**
+     * Takes a set of a sealed union, which a set of one of its variants is.
+     *
+     * @param  Set<Shape>  $shapes
+     */
+    private function sizeOfShapes(Set $shapes): int
+    {
+        return $shapes->size();
+    }
+
+    /**
+     * The value the result holds, failing the test when it holds none.
+     *
+     * @template T of Value|UnitEnum|array<array-key, mixed>|string|int|float|bool|null
+     *
+     * @param  ResultUnion<T, ResultErrorInterface>  $result
+     * @return T
+     */
+    private function succeeded(ResultUnion $result): Value|UnitEnum|array|string|int|float|bool|null
+    {
+        if (! Results::isSuccess($result)) {
+            $this->fail('Expected a success.');
+        }
+
+        return $result->value;
+    }
+}

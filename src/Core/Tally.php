@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+namespace IanFlanagan\PhpValueCollections\Core;
+
+use IanFlanagan\PhpResultObject\Core\Value;
+use UnitEnum;
+
+/**
+ * A member and how many times a bag holds it, which is once or more: what a Bag holds for each
+ * of its members, in place of a pair told apart by position. No tally counts nothing, so no
+ * factory method takes a number.
+ *
+ * @template-covariant T of Value|UnitEnum|string|int
+ */
+final readonly class Tally implements Value
+{
+    /**
+     * @param  T  $member
+     * @param  positive-int  $count
+     */
+    private function __construct(
+        public Value|UnitEnum|string|int $member,
+        public int $count,
+    ) {
+    }
+
+    /**
+     * The tally of a member held once.
+     *
+     * @template U of Value|UnitEnum|string|int
+     *
+     * @param  U  $member
+     * @return self<U>
+     */
+    public static function once(Value|UnitEnum|string|int $member): self
+    {
+        return self::counting(member: $member, count: 1);
+    }
+
+    /**
+     * This tally's member, counted as many times as this tally and the other count together.
+     * The other's member doesn't enter into it: a bag adds two tallies of equal members.
+     *
+     * @param  self<Value|UnitEnum|string|int>  $other
+     * @return self<T>
+     */
+    public function plus(self $other): self
+    {
+        return self::counting($this->member, $this->count + $other->count);
+    }
+
+    /**
+     * The member counted once less, or null for a member held once, since no tally counts
+     * nothing.
+     *
+     * @return self<T>|null
+     */
+    public function oneFewer(): ?self
+    {
+        return $this->count > 1 ? self::counting($this->member, $this->count - 1) : null;
+    }
+
+    /**
+     * The one place a tally is built.
+     *
+     * @template U of Value|UnitEnum|string|int
+     *
+     * @param  U  $member
+     * @param  positive-int  $count
+     * @return self<U>
+     */
+    private static function counting(Value|UnitEnum|string|int $member, int $count): self
+    {
+        return new self($member, $count);
+    }
+}

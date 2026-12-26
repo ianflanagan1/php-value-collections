@@ -1,0 +1,56 @@
+# php-value-collections
+
+The collection types `Set`, `Map` and `Bag`, which find a member or a key by [php-value-equality](https://github.com/ianflanagan1/php-value-equality)'s `Equality::equal()`, and keep each under its `Key::of()`.
+
+## Sets, maps and bags
+
+An array is only ever a list (`list<T>`). The three other collections are `Set`, `Map` and `Bag`, each generic in what it holds:
+
+```php
+use IanFlanagan\PhpValueCollections\Core\Bag;
+use IanFlanagan\PhpValueCollections\Core\Entry;
+use IanFlanagan\PhpValueCollections\Core\Map;
+use IanFlanagan\PhpResultObject\Core\Results;
+use IanFlanagan\PhpValueCollections\Core\Set;
+
+$result = Set::fromList([$orderIdA, $orderIdB]);      // ResultUnion<Set<OrderId>, KeyError>
+if (! Results::isSuccess($result)) {
+    // a member has no key: $result->error is a KeyError
+}
+$paid = $result->value;
+$paid->has($orderIdB);                                // true for an equal ID, whichever instance
+$all = $paid->with($orderIdC);                        // ResultUnion<Set<OrderId>, KeyError>
+
+$prices = Map::fromEntries([Entry::of($skuA, $price)]); // ResultUnion<Map<Sku, Money>, KeyError|MapError>
+
+$sold = Bag::fromList([$skuA, $skuB, $skuA]);         // ResultUnion<Bag<Sku>, KeyError>
+```
+
+- **Found by equality.** A set or a bag finds a member, and a map a key, that `Equality::equal()` finds equal to the one asked for, never by which instance it is. A map keeps its keys' types: `'42'` and `42` are two keys.
+- **Never changed.** `with()`, `without()` and the rest return another collection. Each is a `final readonly class`.
+- **Equal by what they hold.** Each implements `Value` and has one public property, a PHP array from each member's or key's `Key::of()` string, so `Equality::equal()` and `EqualityAssertion::assertEqual()` compare two of them with no code of their own: two sets with the same members are equal in whatever order each was filled. Don't read that property; call the methods.
+- **Listed in the order added.** `toList()` and `entries()` give a list in the order members or keys were first added, and a changed copy keeps the place of what it already held. That order is no part of the value, so code that needs one order sorts.
+- **No iteration, no array access.** None implements `Traversable`, `ArrayAccess` or `Countable`: a loop visits what `toList()` or `entries()` returns.
+- **Covariant.** A `Set<Circle>` is a `Set<Shape>`, and `Set::empty()` is a set of anything.
+
+A member of a set or a bag, and a key of a map, is a value object, an enum case, a string or an integer, so PHPStan refuses a `Set<DateTimeImmutable>` or a float member. A map's values are of any type. PHPStan doesn't see inside a value object, so a member may still hold something that has no key. The methods that put a member or a key in return a `Failure` holding the `KeyError` then, each marked `#[\NoDiscard]`: `fromList()`, `fromEntries()` and `with()`. The reads and `without()` can't fail: a value with no key equals no member, so `has()` is false, `count()` is 0, `get()` is null and `without()` returns the collection as it is.
+
+| | Built by | Reads | Changed copies |
+|---|---|---|---|
+| `Set<T>` | `empty()`; `fromList($list)`, which keeps the first of equal elements; `fromBag($bag)`, each of a bag's members once | `size()`, `has($member)`, `toList()` | `with($member)`, `without($member)`, `union($set)`, `intersection($set)`, `difference($set)` |
+| `Map<K, V>` | `empty()`; `fromEntries($entries)`, which returns a `Failure` holding `MapError::DuplicateKey` for two entries with equal keys | `size()`, `has($key)`, `get($key)`, `keys()`, `values()`, `entries()` | `with($key, $value)`, which replaces the value under a key it holds; `without($key)` |
+| `Bag<T>` | `empty()`; `fromList($list)` | `size()`, which counts a member as many times as it is held; `count($member)`; `toList()` | `with($member)`, one more; `without($member)`, one fewer; `plus($bag)` |
+
+Start from `empty()` where there is nothing yet: it returns the collection and no result, and PHPStan can't read an entry type from `Map::fromEntries([])`.
+
+An `Entry` is a map's key and its value, built by `Entry::of($key, $value)` and read as `$entry->key` and `$entry->value`. A `Tally` is a bag's member and how many times the bag holds it, once or more; only the bag's own property holds one.
+
+A changed copy copies the whole collection, so adding members one at a time in a loop is quadratic: build the list first and call `fromList()` once.
+
+## Development
+
+The tools, their settings and the tasks come from php-preset-ianf-strict-2, which `composer.json` requires; PHP and Composer come from the project's devbox. Until the preset is published, `composer.json` names its local checkout, `$HOME/projects/php/presets/php-preset-ianf-strict-2`, in a path repository.
+
+Run `devbox run -- task setup` once after cloning: it installs the dependencies and turns on the git pre-commit hook in `.githooks/`. Before each commit the hook runs `task pre-commit`, which applies Rector and Pint, then runs `composer validate`, `php-ianf-strict-baseline verify`, PHPStan, deptrac, `composer audit` and the unit tests, and adds the fixers' changes to the commit. Stage everything first (`git add -A`): the hook refuses a commit that leaves changes unstaged or files untracked. `devbox run -- task check` is CI's version: it changes nothing, fails where a fixer would change a file, and runs the integration and mutation tests too. `devbox run -- task --list` lists the rest.
+
+To run parallel Claude Code sessions, each in its own worktree, start each with `task agent:start` from the repository root. That needs the agent-worktrees repository checked out at `~/projects/go/agent-worktrees`; the other tasks work without it.

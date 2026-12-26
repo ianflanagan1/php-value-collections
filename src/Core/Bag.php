@@ -1,0 +1,207 @@
+<?php
+
+declare(strict_types=1);
+
+namespace IanFlanagan\PhpValueCollections\Core;
+
+use IanFlanagan\PhpResultObject\Core\Results;
+use IanFlanagan\PhpResultObject\Core\ResultUnion;
+use IanFlanagan\PhpResultObject\Core\Success;
+use IanFlanagan\PhpResultObject\Core\Value;
+use IanFlanagan\PhpValueEquality\Core\Key;
+use IanFlanagan\PhpValueEquality\Core\KeyError;
+use NoDiscard;
+use UnitEnum;
+
+/**
+ * The shared bag: any number of values of one type, each held once or more, in no order. It
+ * finds a member by equality, as Equality::equal() defines it, never by which instance it is,
+ * and says how many times it holds each. It is what a map from a member to a number stands in
+ * for badly: no bag holds a member no times, or fewer.
+ *
+ * Nothing changes a bag: with(), without() and plus() each return another. It lists its members
+ * in the order each was first added, which is no part of the value: two bags that hold the same
+ * members the same number of times are equal under Equality::equal(), in whatever order each
+ * was filled.
+ *
+ * A member is a value object, an enum case, a string or an integer. A value has no place in a
+ * bag when Key::of() gives it no key, which is when it holds an object that is no value, or NAN:
+ * fromList() and with() then return a Failure holding why, a KeyError.
+ *
+ * @template-covariant T of Value|UnitEnum|string|int
+ */
+final readonly class Bag implements Value
+{
+    /**
+     * @param  array<string, Tally<T>>  $talliesByKey  Each member, with how many times the bag
+     *                                                 holds it, under the member's key, as
+     *                                                 Key::of() gives it, in the order the
+     *                                                 members were first added. Read the members
+     *                                                 with toList().
+     */
+    private function __construct(public array $talliesByKey)
+    {
+    }
+
+    /**
+     * The bag that holds nothing.
+     *
+     * @return self<never>
+     */
+    public static function empty(): self
+    {
+        return self::holding(self::noTallies());
+    }
+
+    /**
+     * Returns a Success holding the bag of the list's elements, each held as many times as the
+     * list holds an equal one, or a Failure holding why one of them has no key.
+     *
+     * @template U of Value|UnitEnum|string|int
+     *
+     * @param  list<U>  $members
+     * @return ResultUnion<self<U>, KeyError>
+     */
+    #[NoDiscard]
+    public static function fromList(array $members): ResultUnion
+    {
+        $held = [];
+        foreach ($members as $member) {
+            $key = Key::of($member);
+            if (! Results::isSuccess($key)) {
+                return $key;
+            }
+
+            $once = Tally::once($member);
+            $held[$key->value] = array_key_exists($key->value, $held) ? $held[$key->value]->plus($once) : $once;
+        }
+
+        return Success::of(self::holding($held));
+    }
+
+    /**
+     * How many members the bag holds, counting each as many times as it is held.
+     */
+    public function size(): int
+    {
+        return array_sum(array_map(static fn (Tally $tally): int => $tally->count, $this->talliesByKey));
+    }
+
+    /**
+     * How many times the bag holds a member equal to the value: none when it holds no such
+     * member, as when the value has no key.
+     *
+     * @return non-negative-int
+     */
+    public function count(Value|UnitEnum|string|int $member): int
+    {
+        $key = Key::of($member);
+        if (! Results::isSuccess($key) || ! array_key_exists($key->value, $this->talliesByKey)) {
+            return 0;
+        }
+
+        return $this->talliesByKey[$key->value]->count;
+    }
+
+    /**
+     * The members, each as many times as the bag holds it, in the order each was first added:
+     * what a loop over the bag visits.
+     *
+     * @return list<T>
+     */
+    public function toList(): array
+    {
+        return array_merge(...array_values(array_map(
+            static fn (Tally $tally): array => array_pad(array: [], length: $tally->count, value: $tally->member),
+            $this->talliesByKey,
+        )));
+    }
+
+    /**
+     * Returns a Success holding the bag holding the member once more, or a Failure holding why
+     * the member has no key. A member the bag didn't hold comes after the others.
+     *
+     * @template U of Value|UnitEnum|string|int
+     *
+     * @param  U  $member
+     * @return ResultUnion<self<T|U>, KeyError>
+     */
+    #[NoDiscard]
+    public function with(Value|UnitEnum|string|int $member): ResultUnion
+    {
+        $key = Key::of($member);
+        if (! Results::isSuccess($key)) {
+            return $key;
+        }
+
+        $once = Tally::once($member);
+        $tally = array_key_exists($key->value, $this->talliesByKey) ? $this->talliesByKey[$key->value]->plus($once) : $once;
+
+        return Success::of(self::holding(array_replace($this->talliesByKey, [$key->value => $tally])));
+    }
+
+    /**
+     * The bag holding the member equal to the value once less, the rest as they were. A bag that
+     * holds no such member, as when the value has no key, is returned as it is.
+     *
+     * @return self<T>
+     */
+    public function without(Value|UnitEnum|string|int $member): self
+    {
+        $key = Key::of($member);
+        if (! Results::isSuccess($key) || ! array_key_exists($key->value, $this->talliesByKey)) {
+            return $this;
+        }
+
+        $fewer = $this->talliesByKey[$key->value]->oneFewer();
+        if ($fewer === null) {
+            return self::holding(array_diff_key($this->talliesByKey, [$key->value => $member]));
+        }
+
+        return self::holding(array_replace($this->talliesByKey, [$key->value => $fewer]));
+    }
+
+    /**
+     * The members of both bags, each as many times as the two hold it together: this bag's
+     * members, and then those only the other holds, in its order.
+     *
+     * @template U of Value|UnitEnum|string|int
+     *
+     * @param  self<U>  $other
+     * @return self<T|U>
+     */
+    public function plus(self $other): self
+    {
+        $held = $this->talliesByKey;
+        foreach ($other->talliesByKey as $key => $tally) {
+            $held[$key] = array_key_exists($key, $held) ? $held[$key]->plus($tally) : $tally;
+        }
+
+        return self::holding($held);
+    }
+
+    /**
+     * What the empty bag holds. PHPStan reads no member type from a bare [] where an argument
+     * should say one, and reads it from this return type.
+     *
+     * @return array<string, Tally<never>>
+     */
+    private static function noTallies(): array
+    {
+        return [];
+    }
+
+    /**
+     * The one place a bag is built. Every tally is already under its member's key: a factory
+     * method put it there, or it comes from a bag.
+     *
+     * @template U of Value|UnitEnum|string|int
+     *
+     * @param  array<string, Tally<U>>  $talliesByKey
+     * @return self<U>
+     */
+    private static function holding(array $talliesByKey): self
+    {
+        return new self($talliesByKey);
+    }
+}
