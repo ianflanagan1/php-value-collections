@@ -8,7 +8,7 @@ use IanFlanagan\PhpResultType\Value;
 use UnitEnum;
 
 /**
- * A member and how many times a bag holds it, which is once or more: what a ImmutableBag holds for each
+ * A member and how many times a bag holds it, which is once or more: what an ImmutableBag holds for each
  * of its members, in place of a pair told apart by position. No tally counts nothing, so no
  * factory method takes a number.
  *

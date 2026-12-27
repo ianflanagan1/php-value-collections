@@ -34,16 +34,16 @@ final readonly class ImmutableMap implements Value
 {
     /**
      * @param  array<string, ImmutableMapEntry<K, V>>  $entriesByKey  Each entry under the key of its key, as
-     *                                                    Key::of() gives it, in the order the
-     *                                                    keys were added. Read the entries with
-     *                                                    entries().
+     *                                                                Key::of() gives it, in the order the
+     *                                                                keys were added. Read the entries with
+     *                                                                entries().
      */
     private function __construct(public array $entriesByKey)
     {
     }
 
     /**
-     * The map that holds nothing.
+     * An empty map.
      *
      * @return self<never, never>
      */
@@ -53,8 +53,8 @@ final readonly class ImmutableMap implements Value
     }
 
     /**
-     * Returns a Success holding the map of the entries, or a Failure holding why they make none:
-     * one of their keys has no key of its own, or two of them have equal keys.
+     * The map of the entries. Fails when two of them have equal keys, or when Key::of() gives one
+     * of their keys no key of its own.
      *
      * @template NewK of Value|UnitEnum|string|int
      * @template NewV
@@ -146,9 +146,9 @@ final readonly class ImmutableMap implements Value
     }
 
     /**
-     * Returns a Success holding the map with the value under the key, or a Failure holding why
-     * the key has no key of its own. Under a key the map already holds, the value replaces the
-     * one held, in the key's place; a new key comes after the others.
+     * The map with the value under the key. Under a key the map already holds, the value replaces
+     * the one held, in the key's place; a new key comes after the others. Fails when Key::of()
+     * gives the key no key of its own.
      *
      * @template HeldK of Value|UnitEnum|string|int
      * @template HeldV

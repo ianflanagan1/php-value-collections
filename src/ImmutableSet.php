@@ -39,7 +39,7 @@ final readonly class ImmutableSet implements Value
     }
 
     /**
-     * The set that holds nothing.
+     * An empty set.
      *
      * @return self<never>
      */
@@ -49,8 +49,8 @@ final readonly class ImmutableSet implements Value
     }
 
     /**
-     * Returns a Success holding the set of the list's elements, or a Failure holding why one of
-     * them has no key. Of elements that are equal it keeps the first.
+     * The set of the list's elements, keeping the first of any that are equal. Fails when
+     * Key::of() gives an element no key.
      *
      * @template U of Value|UnitEnum|string|int
      *
@@ -122,9 +122,8 @@ final readonly class ImmutableSet implements Value
     }
 
     /**
-     * Returns a Success holding the set with the member added after the others, or a Failure
-     * holding why the member has no key. A set that already holds an equal member is held as it
-     * is.
+     * The set with the member added after the others, or the set as it is when it already holds an
+     * equal member. Fails when Key::of() gives the member no key.
      *
      * @template Held of Value|UnitEnum|string|int
      * @template Added of Value|UnitEnum|string|int

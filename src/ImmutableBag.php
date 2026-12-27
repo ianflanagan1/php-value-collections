@@ -33,17 +33,17 @@ final readonly class ImmutableBag implements Value
 {
     /**
      * @param  array<string, ImmutableBagTally<T>>  $talliesByKey  Each member, with how many times the bag
-     *                                                 holds it, under the member's key, as
-     *                                                 Key::of() gives it, in the order the
-     *                                                 members were first added. Read the members
-     *                                                 with toList().
+     *                                                             holds it, under the member's key, as
+     *                                                             Key::of() gives it, in the order the
+     *                                                             members were first added. Read the members
+     *                                                             with toList().
      */
     private function __construct(public array $talliesByKey)
     {
     }
 
     /**
-     * The bag that holds nothing.
+     * An empty bag.
      *
      * @return self<never>
      */
@@ -53,8 +53,8 @@ final readonly class ImmutableBag implements Value
     }
 
     /**
-     * Returns a Success holding the bag of the list's elements, each held as many times as the
-     * list holds an equal one, or a Failure holding why one of them has no key.
+     * The bag of the list's elements, each held as many times as the list holds an equal one.
+     * Fails when Key::of() gives an element no key.
      *
      * @template U of Value|UnitEnum|string|int
      *
@@ -118,8 +118,8 @@ final readonly class ImmutableBag implements Value
     }
 
     /**
-     * Returns a Success holding the bag holding the member once more, or a Failure holding why
-     * the member has no key. A member the bag didn't hold comes after the others.
+     * The bag holding the member once more. A member the bag didn't hold comes after the others.
+     * Fails when Key::of() gives the member no key.
      *
      * @template Held of Value|UnitEnum|string|int
      * @template Added of Value|UnitEnum|string|int

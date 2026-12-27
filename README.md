@@ -7,10 +7,10 @@ The collection types `ImmutableSet`, `ImmutableMap` and `ImmutableBag`, which fi
 An array is only ever a list (`list<T>`). There is no `ImmutableList`: PHP copies an array on assignment, so changing one never changes it for another holder, unless a reference (`&`) links the two. The three other collections are `ImmutableSet`, `ImmutableMap` and `ImmutableBag`, each generic in what it holds:
 
 ```php
-use IanFlanagan\PhpValueCollections\ImmutableBag;
-use IanFlanagan\PhpValueCollections\ImmutableMapEntry;
-use IanFlanagan\PhpValueCollections\ImmutableMap;
 use IanFlanagan\PhpResultType\Success;
+use IanFlanagan\PhpValueCollections\ImmutableBag;
+use IanFlanagan\PhpValueCollections\ImmutableMap;
+use IanFlanagan\PhpValueCollections\ImmutableMapEntry;
 use IanFlanagan\PhpValueCollections\ImmutableSet;
 
 $result = ImmutableSet::fromList([$orderIdA, $orderIdB]);                    // Success<ImmutableSet<OrderId>>|Failure<KeyError>
@@ -32,9 +32,9 @@ $sold = ImmutableBag::fromList([$skuA, $skuB, $skuA]);                       // 
 - **Equal by what they hold.** Each implements `Value` and has one public property, a PHP array from each member's or key's `Key::of()` string, so `Equality::equal()` and `EqualityAssertion::assertEqual()` compare two of them with no code of their own: two sets with the same members are equal in whatever order each was filled. Don't read that property; call the methods.
 - **Listed in the order added.** `toList()` and `entries()` give a list in the order members or keys were first added, and a changed copy keeps the place of what it already held. That order is no part of the value, so code that needs one order sorts.
 - **No iteration, no array access.** None implements `Traversable`, `ArrayAccess` or `Countable`: a loop visits what `toList()` or `entries()` returns.
-- **Covariant.** A `ImmutableSet<Circle>` is a `ImmutableSet<Shape>`, and `ImmutableSet::empty()` is a set of anything.
+- **Covariant.** An `ImmutableSet<Circle>` is an `ImmutableSet<Shape>`, and `ImmutableSet::empty()` is a set of anything.
 
-A member of a set or a bag, and a key of a map, is a value object, an enum case, a string or an integer, so PHPStan refuses a `ImmutableSet<DateTimeImmutable>` or a float member. A map's values are of any type. PHPStan doesn't see inside a value object, so a member may still hold something that has no key. The methods that put a member or a key in return a `Failure` holding the `KeyError` then, each marked `#[\NoDiscard]`: `fromList()`, `fromEntries()` and `with()`. The reads and `without()` can't fail: a value with no key equals no member, so `has()` is false, `count()` is 0, `get()` is null and `without()` returns the collection as it is.
+A member of a set or a bag, and a key of a map, is a value object, an enum case, a string or an integer, so PHPStan refuses an `ImmutableSet<DateTimeImmutable>` or a float member. A map's values are of any type. PHPStan doesn't see inside a value object, so a member may still hold something that has no key. The methods that put a member or a key in return a `Failure` holding the `KeyError` then, each marked `#[\NoDiscard]`: `fromList()`, `fromEntries()` and `with()`. The reads and `without()` can't fail: a value with no key equals no member, so `has()` is false, `count()` is 0, `get()` is null and `without()` returns the collection as it is.
 
 | | Built by | Views, on the instance | Lookups, static | Changed copies, static |
 |---|---|---|---|---|
@@ -46,7 +46,7 @@ Start from `empty()` where there is nothing yet: it returns the collection and n
 
 Each type's name says that it can't be changed, and `ImmutableMapEntry`, `ImmutableMapError` and `ImmutableBagTally` start with the collection they belong to.
 
-An `ImmutableMapEntry` is a map's key and its value, built by `ImmutableMapEntry::of($key, $value)` and read as `$entry->key` and `$entry->value`. A `ImmutableBagTally` is a bag's member and how many times the bag holds it, once or more; only the bag's own property holds one.
+An `ImmutableMapEntry` is a map's key and its value, built by `ImmutableMapEntry::of($key, $value)` and read as `$entry->key` and `$entry->value`. An `ImmutableBagTally` is a bag's member and how many times the bag holds it, once or more; only the bag's own property holds one.
 
 A changed copy copies the whole collection, so adding members one at a time in a loop is quadratic: build the list first and call `fromList()` once.
 

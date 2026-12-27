@@ -27,6 +27,8 @@ final readonly class ImmutableMapEntry implements Value
     }
 
     /**
+     * The entry of the value under the key.
+     *
      * @template NewK of Value|UnitEnum|string|int
      * @template NewV
      *
