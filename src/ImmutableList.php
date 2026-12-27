@@ -233,21 +233,21 @@ final readonly class ImmutableList implements Value
     #[NoDiscard]
     public static function sum(self $list): Success|Failure
     {
-        // The sums of the high and the low 32 bits, which can't overflow, so that a total that fits
-        // is found whatever the totals on the way to it.
-        $high = 0;
-        $low = 0;
+        // The sums of the upper and the lower 32 bits of each element, which can't overflow, so
+        // that a total that fits is found whatever the totals on the way to it.
+        $upperHalfSum = 0;
+        $lowerHalfSum = 0;
         foreach ($list->items as $element) {
-            $high += $element >> 32;
-            $low += $element & 0xFFFFFFFF;
+            $upperHalfSum += $element >> 32;
+            $lowerHalfSum += $element & 0xFFFFFFFF;
         }
 
-        $high += $low >> 32;
-        if ($high < -0x80000000 || $high > 0x7FFFFFFF) {
+        $upperHalfSum += $lowerHalfSum >> 32;
+        if ($upperHalfSum < -0x80000000 || $upperHalfSum > 0x7FFFFFFF) {
             return Failure::of(SumError::OutOfRange);
         }
 
-        return Success::of(($high << 32) | ($low & 0xFFFFFFFF));
+        return Success::of(($upperHalfSum << 32) | ($lowerHalfSum & 0xFFFFFFFF));
     }
 
     /**
