@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace IanFlanagan\PhpValueCollections\Tests;
 
 use DateTimeImmutable;
-use IanFlanagan\PhpResultObject\Failure;
-use IanFlanagan\PhpResultObject\ResultErrorInterface;
-use IanFlanagan\PhpResultObject\Success;
-use IanFlanagan\PhpResultObject\Value;
+use IanFlanagan\PhpResultType\Failure;
+use IanFlanagan\PhpResultType\ResultErrorInterface;
+use IanFlanagan\PhpResultType\Success;
+use IanFlanagan\PhpResultType\Value;
 use IanFlanagan\PhpValueCollections\Entry;
 use IanFlanagan\PhpValueCollections\Map;
 use IanFlanagan\PhpValueCollections\MapError;

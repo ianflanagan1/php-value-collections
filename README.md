@@ -10,7 +10,7 @@ An array is only ever a list (`list<T>`). The three other collections are `Set`,
 use IanFlanagan\PhpValueCollections\Bag;
 use IanFlanagan\PhpValueCollections\Entry;
 use IanFlanagan\PhpValueCollections\Map;
-use IanFlanagan\PhpResultObject\Success;
+use IanFlanagan\PhpResultType\Success;
 use IanFlanagan\PhpValueCollections\Set;
 
 $result = Set::fromList([$orderIdA, $orderIdB]);      // Success<Set<OrderId>>|Failure<KeyError>

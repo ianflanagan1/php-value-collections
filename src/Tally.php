@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace IanFlanagan\PhpValueCollections;
 
-use IanFlanagan\PhpResultObject\Value;
+use IanFlanagan\PhpResultType\Value;
 use UnitEnum;
 
 /**

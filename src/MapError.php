@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace IanFlanagan\PhpValueCollections;
 
-use IanFlanagan\PhpResultObject\ResultErrorInterface;
+use IanFlanagan\PhpResultType\ResultErrorInterface;
 
 /**
  * Why entries make no map: what the Failure that Map::fromEntries() returns holds, when
