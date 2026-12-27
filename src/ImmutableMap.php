@@ -67,8 +67,8 @@ final readonly class ImmutableMap implements Value
     public static function fromEntries(ImmutableList $entries): Success|Failure
     {
         $held = [];
-        foreach ($entries->items as $entry) {
-            $key = Key::of($entry->key);
+        foreach ($entries->items as $item) {
+            $key = Key::of($item->key);
             if (! $key instanceof Success) {
                 return $key;
             }
@@ -77,7 +77,7 @@ final readonly class ImmutableMap implements Value
                 return Failure::of(ImmutableMapError::DuplicateKey);
             }
 
-            $held[$key->value] = $entry;
+            $held[$key->value] = $item;
         }
 
         return Success::of(self::holding($held));
@@ -101,15 +101,15 @@ final readonly class ImmutableMap implements Value
     {
         $keys = [];
         $groups = [];
-        foreach ($list->items as $element) {
-            $groupKey = $keyOf($element);
+        foreach ($list->items as $item) {
+            $groupKey = $keyOf($item);
             $key = Key::of($groupKey);
             if (! $key instanceof Success) {
                 return $key;
             }
 
             $keys += [$key->value => $groupKey];
-            $groups[$key->value][] = $element;
+            $groups[$key->value][] = $item;
         }
 
         return Success::of(self::holding(array_combine(array_keys($keys), array_map(

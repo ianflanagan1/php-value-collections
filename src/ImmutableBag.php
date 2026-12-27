@@ -66,13 +66,13 @@ final readonly class ImmutableBag implements Value
     public static function fromList(ImmutableList $members): Success|Failure
     {
         $held = [];
-        foreach ($members->items as $member) {
-            $key = Key::of($member);
+        foreach ($members->items as $item) {
+            $key = Key::of($item);
             if (! $key instanceof Success) {
                 return $key;
             }
 
-            $once = ImmutableBagTally::once($member);
+            $once = ImmutableBagTally::once($item);
             $held[$key->value] = array_key_exists($key->value, $held) ? ImmutableBagTally::plus($held[$key->value], $once) : $once;
         }
 
@@ -278,8 +278,8 @@ final readonly class ImmutableBag implements Value
     public static function flatMap(self $bag, Closure $transform): self
     {
         $held = [];
-        foreach ($bag->toList()->items as $member) {
-            foreach ($transform($member)->talliesByKey as $key => $tally) {
+        foreach ($bag->toList()->items as $item) {
+            foreach ($transform($item)->talliesByKey as $key => $tally) {
                 $held[$key] = array_key_exists($key, $held) ? ImmutableBagTally::plus($held[$key], $tally) : $tally;
             }
         }

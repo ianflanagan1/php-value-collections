@@ -62,13 +62,13 @@ final readonly class ImmutableSet implements Value
     public static function fromList(ImmutableList $members): Success|Failure
     {
         $held = [];
-        foreach ($members->items as $member) {
-            $key = Key::of($member);
+        foreach ($members->items as $item) {
+            $key = Key::of($item);
             if (! $key instanceof Success) {
                 return $key;
             }
 
-            $held += [$key->value => $member];
+            $held += [$key->value => $item];
         }
 
         return Success::of(self::holding($held));
@@ -317,8 +317,8 @@ final readonly class ImmutableSet implements Value
     public static function flatMap(self $set, Closure $transform): self
     {
         $held = [];
-        foreach ($set->toList()->items as $member) {
-            $held += $transform($member)->membersByKey;
+        foreach ($set->toList()->items as $item) {
+            $held += $transform($item)->membersByKey;
         }
 
         return self::holding($held);

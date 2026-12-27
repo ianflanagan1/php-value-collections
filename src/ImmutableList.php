@@ -237,9 +237,9 @@ final readonly class ImmutableList implements Value
         // that a total that fits is found whatever the totals on the way to it.
         $upperHalfSum = 0;
         $lowerHalfSum = 0;
-        foreach ($list->items as $element) {
-            $upperHalfSum += $element >> 32;
-            $lowerHalfSum += $element & 0xFFFFFFFF;
+        foreach ($list->items as $item) {
+            $upperHalfSum += $item >> 32;
+            $lowerHalfSum += $item & 0xFFFFFFFF;
         }
 
         $upperHalfSum += $lowerHalfSum >> 32;
@@ -265,13 +265,13 @@ final readonly class ImmutableList implements Value
     public static function uniqueBy(self $list, Closure $keyOf): Success|Failure
     {
         $held = [];
-        foreach ($list->items as $element) {
-            $key = Key::of($keyOf($element));
+        foreach ($list->items as $item) {
+            $key = Key::of($keyOf($item));
             if (! $key instanceof Success) {
                 return $key;
             }
 
-            $held += [$key->value => $element];
+            $held += [$key->value => $item];
         }
 
         return Success::of(self::fromArray(array_values($held)));
@@ -399,8 +399,8 @@ final readonly class ImmutableList implements Value
     public static function mapOrFail(self $list, Closure $transform): Success|Failure
     {
         $made = [];
-        foreach ($list->items as $element) {
-            $result = $transform($element);
+        foreach ($list->items as $item) {
+            $result = $transform($item);
             if (! $result instanceof Success) {
                 return $result;
             }
