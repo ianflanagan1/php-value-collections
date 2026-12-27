@@ -15,8 +15,8 @@ final class ImmutablePartitionTest extends TestCase
     {
         $value = ImmutablePartition::of(ImmutableList::fromArray([1]), ImmutableList::fromArray([2]));
 
-        $this->assertSame([1], $value->passing->toArray());
-        $this->assertSame([2], $value->rest->toArray());
+        $this->assertSame([1], $value->passing->items);
+        $this->assertSame([2], $value->rest->items);
     }
 
     public function test_two_partitions_that_hold_equal_values_are_equal(): void

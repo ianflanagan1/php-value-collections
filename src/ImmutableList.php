@@ -19,7 +19,7 @@ use UnitEnum;
  * lists are equal under Equality::equal() when they hold equal elements in the same order.
  *
  * Nothing changes a list: with(), concat() and the operations each return another. An element is
- * of any type, since a list finds none by equality. fromArray() and toArray() are where a list
+ * of any type, since a list finds none by equality. fromArray() and $items are where a list
  * meets code that takes or gives PHP arrays.
  *
  * What makes a map from a list is a factory method of ImmutableMap, which already names this
@@ -30,7 +30,7 @@ use UnitEnum;
 final readonly class ImmutableList implements Value
 {
     /**
-     * @param  list<T>  $items  The elements, in order. Read them with toArray().
+     * @param  list<T>  $items  The elements, in order. Loop over these.
      */
     private function __construct(public array $items)
     {
@@ -690,16 +690,6 @@ final readonly class ImmutableList implements Value
     public function size(): int
     {
         return count($this->items);
-    }
-
-    /**
-     * The elements as a PHP array: what a loop over the list visits.
-     *
-     * @return list<T>
-     */
-    public function toArray(): array
-    {
-        return $this->items;
     }
 
     /**

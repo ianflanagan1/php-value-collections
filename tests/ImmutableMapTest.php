@@ -32,15 +32,15 @@ final class ImmutableMapTest extends TestCase
     public function test_an_empty_map_holds_nothing(): void
     {
         $this->assertSame(0, ImmutableMap::empty()->size());
-        $this->assertSame([], ImmutableMap::empty()->entries()->toArray());
-        $this->assertSame([], ImmutableMap::empty()->keys()->toArray());
-        $this->assertSame([], ImmutableMap::empty()->values()->toArray());
+        $this->assertSame([], ImmutableMap::empty()->entries()->items);
+        $this->assertSame([], ImmutableMap::empty()->keys()->items);
+        $this->assertSame([], ImmutableMap::empty()->values()->items);
         $this->assertFalse(ImmutableMap::has(ImmutableMap::empty(), 'a'));
     }
 
     public function test_a_map_from_no_entries_equals_the_empty_map(): void
     {
-        EqualityAssertion::assertEqual(ImmutableMap::empty(), $this->map(ImmutableMap::empty()->entries()->toArray()));
+        EqualityAssertion::assertEqual(ImmutableMap::empty(), $this->map(ImmutableMap::empty()->entries()->items));
     }
 
     public function test_a_map_from_entries_holds_each_value_under_its_key(): void
@@ -81,7 +81,7 @@ final class ImmutableMapTest extends TestCase
         $this->assertSame('agent', ImmutableMap::get($map, '007'));
         $this->assertNull(ImmutableMap::get($map, '7'));
         $this->assertNull(ImmutableMap::get(map: $map, key: 7));
-        $this->assertSame(['42', 42, '007'], $map->keys()->toArray());
+        $this->assertSame(['42', 42, '007'], $map->keys()->items);
     }
 
     public function test_a_map_is_keyed_by_enum_cases(): void
@@ -106,11 +106,11 @@ final class ImmutableMapTest extends TestCase
     {
         $map = $this->map([ImmutableMapEntry::of(key: Sku::of('C3'), value: 1), ImmutableMapEntry::of(key: Sku::of('A1'), value: 2), ImmutableMapEntry::of(key: Sku::of('B2'), value: 3)]);
 
-        EqualityAssertion::assertEqual([Sku::of('C3'), Sku::of('A1'), Sku::of('B2')], $map->keys()->toArray());
-        $this->assertSame([1, 2, 3], $map->values()->toArray());
+        EqualityAssertion::assertEqual([Sku::of('C3'), Sku::of('A1'), Sku::of('B2')], $map->keys()->items);
+        $this->assertSame([1, 2, 3], $map->values()->items);
         EqualityAssertion::assertEqual(
             [ImmutableMapEntry::of(key: Sku::of('C3'), value: 1), ImmutableMapEntry::of(key: Sku::of('A1'), value: 2), ImmutableMapEntry::of(key: Sku::of('B2'), value: 3)],
-            $map->entries()->toArray(),
+            $map->entries()->items,
         );
     }
 
@@ -152,7 +152,7 @@ final class ImmutableMapTest extends TestCase
 
         $with = $this->succeeded(ImmutableMap::with(map: $map, key: Sku::of('B2'), value: 5));
         $this->assertSame(5, ImmutableMap::get($with, Sku::of('B2')));
-        EqualityAssertion::assertEqual([Sku::of('A1'), Sku::of('B2')], $with->keys()->toArray());
+        EqualityAssertion::assertEqual([Sku::of('A1'), Sku::of('B2')], $with->keys()->items);
     }
 
     public function test_adding_a_key_leaves_the_map_it_was_added_to_as_it_was(): void
@@ -171,7 +171,7 @@ final class ImmutableMapTest extends TestCase
         $with = $this->succeeded(ImmutableMap::with(map: $map, key: Sku::of('A1'), value: 4));
         $this->assertSame(3, $with->size());
         $this->assertSame(4, ImmutableMap::get($with, Sku::of('A1')));
-        $this->assertSame([4, 5, 7], $with->values()->toArray());
+        $this->assertSame([4, 5, 7], $with->values()->items);
         $this->assertSame(3, ImmutableMap::get($map, Sku::of('A1')));
     }
 
@@ -188,7 +188,7 @@ final class ImmutableMapTest extends TestCase
         $without = ImmutableMap::without($map, Sku::of('B2'));
 
         $this->assertFalse(ImmutableMap::has($without, Sku::of('B2')));
-        $this->assertSame([3, 7], $without->values()->toArray());
+        $this->assertSame([3, 7], $without->values()->items);
         $this->assertSame(3, $map->size());
     }
 
@@ -256,8 +256,8 @@ final class ImmutableMapTest extends TestCase
     {
         $mapped = ImmutableMap::mapValues($this->map([ImmutableMapEntry::of(key: Sku::of('A1'), value: 3), ImmutableMapEntry::of(key: Sku::of('B2'), value: 5)]), static fn (int $n): string => 'n' . $n);
 
-        EqualityAssertion::assertEqual([Sku::of('A1'), Sku::of('B2')], $mapped->keys()->toArray());
-        $this->assertSame(['n3', 'n5'], $mapped->values()->toArray());
+        EqualityAssertion::assertEqual([Sku::of('A1'), Sku::of('B2')], $mapped->keys()->items);
+        $this->assertSame(['n3', 'n5'], $mapped->values()->items);
         $this->assertSame('n5', ImmutableMap::get($mapped, Sku::of('B2')));
     }
 
@@ -268,9 +268,9 @@ final class ImmutableMapTest extends TestCase
 
         $partition = ImmutableMap::partition($map, $passes);
 
-        $this->assertSame(['b'], ImmutableMap::filter($map, $passes)->keys()->toArray());
-        $this->assertSame(['b'], $partition->passing->keys()->toArray());
-        $this->assertSame(['a', 'c'], $partition->rest->keys()->toArray());
+        $this->assertSame(['b'], ImmutableMap::filter($map, $passes)->keys()->items);
+        $this->assertSame(['b'], $partition->passing->keys()->items);
+        $this->assertSame(['a', 'c'], $partition->rest->keys()->items);
     }
 
     public function test_some_or_every_entry_of_a_map_passes(): void
@@ -304,8 +304,8 @@ final class ImmutableMapTest extends TestCase
     {
         $groups = $this->succeeded(ImmutableMap::fromListGroupedBy(ImmutableList::fromArray(['b1', 'a1', 'b2']), static fn (string $text): Sku => Sku::of($text[0])));
 
-        EqualityAssertion::assertEqual([Sku::of('b'), Sku::of('a')], $groups->keys()->toArray());
-        EqualityAssertion::assertEqual([ImmutableList::fromArray(['b1', 'b2']), ImmutableList::fromArray(['a1'])], $groups->values()->toArray());
+        EqualityAssertion::assertEqual([Sku::of('b'), Sku::of('a')], $groups->keys()->items);
+        EqualityAssertion::assertEqual([ImmutableList::fromArray(['b1', 'b2']), ImmutableList::fromArray(['a1'])], $groups->values()->items);
         EqualityAssertion::assertEqual(ImmutableList::fromArray(['a1']), ImmutableMap::get($groups, Sku::of('a')));
     }
 
@@ -321,8 +321,8 @@ final class ImmutableMapTest extends TestCase
     {
         $byText = $this->succeeded(ImmutableMap::fromListIndexedBy(ImmutableList::fromArray([1, 2]), static fn (int $n): Sku => Sku::of('n' . $n)));
 
-        EqualityAssertion::assertEqual([Sku::of('n1'), Sku::of('n2')], $byText->keys()->toArray());
-        $this->assertSame([1, 2], $byText->values()->toArray());
+        EqualityAssertion::assertEqual([Sku::of('n1'), Sku::of('n2')], $byText->keys()->items);
+        $this->assertSame([1, 2], $byText->values()->items);
     }
 
     public function test_a_list_with_two_elements_under_one_key_makes_no_map(): void
@@ -346,8 +346,8 @@ final class ImmutableMapTest extends TestCase
 
         $with = ImmutableMap::withAll($map, $other);
 
-        EqualityAssertion::assertEqual([Sku::of('A1'), Sku::of('B2'), Sku::of('C3')], $with->keys()->toArray());
-        $this->assertSame([10, 2, 30], $with->values()->toArray());
+        EqualityAssertion::assertEqual([Sku::of('A1'), Sku::of('B2'), Sku::of('C3')], $with->keys()->items);
+        $this->assertSame([10, 2, 30], $with->values()->items);
     }
 
     public function test_two_maps_merged_combine_the_two_values_under_a_key_both_hold(): void
@@ -357,8 +357,8 @@ final class ImmutableMapTest extends TestCase
 
         $merged = ImmutableMap::merge($map, $other, static fn (string $held, int $added): string => $held . $added);
 
-        EqualityAssertion::assertEqual([Sku::of('A1'), Sku::of('B2'), Sku::of('C3')], $merged->keys()->toArray());
-        $this->assertSame(['a1', 'b', 3], $merged->values()->toArray());
+        EqualityAssertion::assertEqual([Sku::of('A1'), Sku::of('B2'), Sku::of('C3')], $merged->keys()->items);
+        $this->assertSame(['a1', 'b', 3], $merged->values()->items);
     }
 
     public function test_a_map_with_its_values_mapped_by_a_function_that_can_fail_is_the_map_or_the_first_failure(): void
