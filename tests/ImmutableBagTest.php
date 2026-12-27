@@ -10,6 +10,7 @@ use IanFlanagan\PhpResultType\ResultErrorInterface;
 use IanFlanagan\PhpResultType\Success;
 use IanFlanagan\PhpResultType\Value;
 use IanFlanagan\PhpValueCollections\ImmutableBag;
+use IanFlanagan\PhpValueCollections\ImmutableBagTally;
 use IanFlanagan\PhpValueCollections\ImmutableList;
 use IanFlanagan\PhpValueCollections\Tests\Fixtures\Appointment;
 use IanFlanagan\PhpValueCollections\Tests\Fixtures\Circle;
@@ -329,6 +330,20 @@ final class ImmutableBagTest extends TestCase
 
         $this->assertSame(['odd', 'even'], $groups->keys()->toArray());
         EqualityAssertion::assertEqual([$this->bag([3, 3, 5]), $this->bag([4])], $groups->values()->toArray());
+    }
+
+    public function test_a_bag_is_empty_when_it_holds_no_member(): void
+    {
+        $this->assertTrue(ImmutableBag::empty()->isEmpty());
+        $this->assertFalse($this->bag([0])->isEmpty());
+    }
+
+    public function test_the_tallies_of_a_bag_are_each_member_once_with_how_many_times_it_is_held(): void
+    {
+        $tallies = $this->bag(['b', 'a', 'b'])->tallies();
+
+        $this->assertSame(['b', 'a'], ImmutableList::map($tallies, static fn (ImmutableBagTally $tally): string => $tally->member)->toArray());
+        $this->assertSame([2, 1], ImmutableList::map($tallies, static fn (ImmutableBagTally $tally): int => $tally->count)->toArray());
     }
 
     private function hasText(string $text, string ...$more): bool

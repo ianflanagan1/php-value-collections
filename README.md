@@ -46,13 +46,13 @@ A member of a set or a bag, and a key of a map, is a value object, an enum case,
 | `ImmutableList<T>` | `empty()`; `fromArray($items)`; `generate($count, $make)`, what the function gives for each position from 0 | `size()`, `isEmpty()`, `first()` and `last()`, null for an empty list; `toArray()` | `at($list, $position)`, null past either end | `with($list, $element)`, `concat($list, $other)` |
 | `ImmutableSet<T>` | `empty()`; `fromList($list)`, which keeps the first of equal elements; `fromBag($bag)`, each of a bag's members once; `fromKeys($map)`, a map's keys | `size()`, `isEmpty()`, `toList()` | `has($set, $member)`, `isSubsetOf($set, $other)`, `isDisjointFrom($set, $other)` | `with($set, $member)`, `without($set, $member)`, `union($set, $other)`, `intersection($set, $other)`, `difference($set, $other)` |
 | `ImmutableMap<K, V>` | `empty()`; `fromEntries($entries)`, which returns a `Failure` holding `ImmutableMapError::DuplicateKey` for two entries with equal keys; `fromListIndexedBy($list, $keyOf)`, which fails in the same way; `fromListGroupedBy($list, $keyOf)`, a map from each key to the list of its elements | `size()`, `isEmpty()`, `keys()`, `values()`, `entries()` | `has($map, $key)`, `get($map, $key)` | `with($map, $key, $value)`, which replaces the value under a key it holds; `withAll($map, $other)`, which does so for each key of the other; `merge($map, $other, $combine)`, which combines the two values under a key both hold; `without($map, $key)` |
-| `ImmutableBag<T>` | `empty()`; `fromList($list)` | `size()`, which counts a member as many times as it is held; `toList()` | `count($bag, $member)` | `with($bag, $member)`, one more; `without($bag, $member)`, one fewer; `plus($bag, $other)` |
+| `ImmutableBag<T>` | `empty()`; `fromList($list)` | `size()`, which counts a member as many times as it is held; `isEmpty()`; `toList()`; `tallies()`, each member once with its count | `count($bag, $member)` | `with($bag, $member)`, one more; `without($bag, $member)`, one fewer; `plus($bag, $other)` |
 
 Start from `empty()` where there is nothing yet: it returns the collection and no result, and PHPStan can't read an entry type from a list of none.
 
 Each type's name says that it can't be changed, and `ImmutableMapEntry`, `ImmutableMapError` and `ImmutableBagTally` start with the collection they belong to.
 
-An `ImmutableMapEntry` is a map's key and its value, built by `ImmutableMapEntry::of($key, $value)` and read as `$entry->key` and `$entry->value`. An `ImmutableBagTally` is a bag's member and how many times the bag holds it, once or more; only the bag's own property holds one.
+An `ImmutableMapEntry` is a map's key and its value, built by `ImmutableMapEntry::of($key, $value)` and read as `$entry->key` and `$entry->value`. An `ImmutableBagTally` is a bag's member and how many times the bag holds it, once or more, read as `$tally->member` and `$tally->count` from `tallies()`.
 
 A changed copy copies the whole collection, so adding members one at a time in a loop is quadratic: build the list first and call `fromList()` once.
 

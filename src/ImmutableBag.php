@@ -325,6 +325,24 @@ final readonly class ImmutableBag implements Value
     }
 
     /**
+     * Whether the bag holds no member.
+     */
+    public function isEmpty(): bool
+    {
+        return $this->talliesByKey === [];
+    }
+
+    /**
+     * Each member once, with how many times the bag holds it, in the order each was first added.
+     *
+     * @return ImmutableList<ImmutableBagTally<T>>
+     */
+    public function tallies(): ImmutableList
+    {
+        return ImmutableList::fromArray(array_values($this->talliesByKey));
+    }
+
+    /**
      * The members, each as many times as the bag holds it, in the order each was first added:
      * what a loop over the bag visits.
      *
