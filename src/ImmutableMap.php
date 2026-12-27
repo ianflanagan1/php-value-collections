@@ -6,6 +6,7 @@ namespace IanFlanagan\PhpValueCollections;
 
 use Closure;
 use IanFlanagan\PhpResultType\Failure;
+use IanFlanagan\PhpResultType\ResultErrorInterface;
 use IanFlanagan\PhpResultType\Success;
 use IanFlanagan\PhpResultType\Value;
 use IanFlanagan\PhpValueEquality\Key;
@@ -191,6 +192,52 @@ final readonly class ImmutableMap implements Value
     }
 
     /**
+     * The map with each value of the other under its key, as with() puts one there: under a key
+     * both hold, the other's value replaces the map's, in the key's place. It can't fail as with()
+     * can, since the other holds each key under its own already.
+     *
+     * @template HeldK of Value|UnitEnum|string|int
+     * @template HeldV
+     * @template NewK of Value|UnitEnum|string|int
+     * @template NewV
+     *
+     * @param  self<HeldK, HeldV>  $map
+     * @param  self<NewK, NewV>  $other
+     * @return self<HeldK|NewK, HeldV|NewV>
+     */
+    public static function withAll(self $map, self $other): self
+    {
+        return self::holding(array_replace($map->entriesByKey, $other->entriesByKey));
+    }
+
+    /**
+     * The entries of both maps, with what the function gives for the map's value and the other's
+     * under a key both hold: the map's keys, and then those only the other holds, in its order.
+     *
+     * @template HeldK of Value|UnitEnum|string|int
+     * @template HeldV
+     * @template NewK of Value|UnitEnum|string|int
+     * @template NewV
+     * @template Combined
+     *
+     * @param  self<HeldK, HeldV>  $map
+     * @param  self<NewK, NewV>  $other
+     * @param  Closure(HeldV, NewV): Combined  $combine
+     * @return self<HeldK|NewK, HeldV|NewV|Combined>
+     */
+    public static function merge(self $map, self $other, Closure $combine): self
+    {
+        $held = $map->entriesByKey;
+        foreach ($other->entriesByKey as $key => $entry) {
+            $held[$key] = array_key_exists($key, $map->entriesByKey)
+                ? ImmutableMapEntry::of($map->entriesByKey[$key]->key, $combine($map->entriesByKey[$key]->value, $entry->value))
+                : $entry;
+        }
+
+        return self::holding($held);
+    }
+
+    /**
      * The map without the key equal to the value, the rest in their order. A map that holds no
      * such key, as when the value has no key of its own, is returned as it is.
      *
@@ -304,11 +351,48 @@ final readonly class ImmutableMap implements Value
     }
 
     /**
+     * The map with the same keys, and under each what the function makes of its value. Fails with
+     * the first failure the function gives, and calls it for no value after that one.
+     *
+     * @template HeldK of Value|UnitEnum|string|int
+     * @template HeldV
+     * @template Result of Value|UnitEnum|array<array-key, mixed>|string|int|float|bool|null
+     * @template E of ResultErrorInterface
+     *
+     * @param  self<HeldK, HeldV>  $map
+     * @param  Closure(HeldV): (Success<Result>|Failure<E>)  $transform
+     * @return Success<self<HeldK, Result>>|Failure<E>
+     */
+    #[NoDiscard]
+    public static function mapValuesOrFail(self $map, Closure $transform): Success|Failure
+    {
+        $made = [];
+        foreach ($map->entriesByKey as $key => $entry) {
+            $result = $transform($entry->value);
+            if (! $result instanceof Success) {
+                return $result;
+            }
+
+            $made[$key] = ImmutableMapEntry::of($entry->key, $result->value);
+        }
+
+        return Success::of(self::holding($made));
+    }
+
+    /**
      * How many keys the map holds.
      */
     public function size(): int
     {
         return count($this->entriesByKey);
+    }
+
+    /**
+     * Whether the map holds no key.
+     */
+    public function isEmpty(): bool
+    {
+        return $this->entriesByKey === [];
     }
 
     /**

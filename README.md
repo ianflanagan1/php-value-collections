@@ -45,7 +45,7 @@ A member of a set or a bag, and a key of a map, is a value object, an enum case,
 |---|---|---|---|---|
 | `ImmutableList<T>` | `empty()`; `fromArray($items)`; `generate($count, $make)`, what the function gives for each position from 0 | `size()`, `isEmpty()`, `first()` and `last()`, null for an empty list; `toArray()` | `at($list, $position)`, null past either end | `with($list, $element)`, `concat($list, $other)` |
 | `ImmutableSet<T>` | `empty()`; `fromList($list)`, which keeps the first of equal elements; `fromBag($bag)`, each of a bag's members once; `fromKeys($map)`, a map's keys | `size()`, `isEmpty()`, `toList()` | `has($set, $member)`, `isSubsetOf($set, $other)`, `isDisjointFrom($set, $other)` | `with($set, $member)`, `without($set, $member)`, `union($set, $other)`, `intersection($set, $other)`, `difference($set, $other)` |
-| `ImmutableMap<K, V>` | `empty()`; `fromEntries($entries)`, which returns a `Failure` holding `ImmutableMapError::DuplicateKey` for two entries with equal keys; `fromListIndexedBy($list, $keyOf)`, which fails in the same way; `fromListGroupedBy($list, $keyOf)`, a map from each key to the list of its elements | `size()`, `keys()`, `values()`, `entries()` | `has($map, $key)`, `get($map, $key)` | `with($map, $key, $value)`, which replaces the value under a key it holds; `without($map, $key)` |
+| `ImmutableMap<K, V>` | `empty()`; `fromEntries($entries)`, which returns a `Failure` holding `ImmutableMapError::DuplicateKey` for two entries with equal keys; `fromListIndexedBy($list, $keyOf)`, which fails in the same way; `fromListGroupedBy($list, $keyOf)`, a map from each key to the list of its elements | `size()`, `isEmpty()`, `keys()`, `values()`, `entries()` | `has($map, $key)`, `get($map, $key)` | `with($map, $key, $value)`, which replaces the value under a key it holds; `withAll($map, $other)`, which does so for each key of the other; `merge($map, $other, $combine)`, which combines the two values under a key both hold; `without($map, $key)` |
 | `ImmutableBag<T>` | `empty()`; `fromList($list)` | `size()`, which counts a member as many times as it is held; `toList()` | `count($bag, $member)` | `with($bag, $member)`, one more; `without($bag, $member)`, one fewer; `plus($bag, $other)` |
 
 Start from `empty()` where there is nothing yet: it returns the collection and no result, and PHPStan can't read an entry type from a list of none.
@@ -65,20 +65,20 @@ $large = ImmutableSet::filter($orders, static fn (Order $order): bool => $order-
 $totals = ImmutableList::map($large->toList(), static fn (Order $order): Money => $order->total);
 ```
 
-Each is on the class of the collection it takes. A map's functions take an `ImmutableMapEntry`, apart from `mapValues()`'s, which takes the value.
+Each is on the class of the collection it takes. A map's functions take an `ImmutableMapEntry`, apart from those of `mapValues()` and `mapValuesOrFail()`, which take the value, and `merge()`'s, which takes the two values.
 
 | Operation | `ImmutableList` | `ImmutableSet` | `ImmutableBag` | `ImmutableMap` |
 |---|---|---|---|---|
 | `filter`, `partition`, `some`, `every`, `countWhere` | yes | yes | yes | yes |
 | `map`, `flatMap`, `sum` | yes | yes | yes | |
 | `groupBy` | `ImmutableMap::fromListGroupedBy()` | yes | yes | |
-| `mapValues` | | | | yes |
+| `mapValues`, `mapValuesOrFail` | | | | yes |
 | `find`, `minBy`, `maxBy`, `uniqueBy`, `sortBy`, `sortByDescending`, `reverse` | yes | | | |
 | `take`, `takeLast`, `takeWhile`, `drop`, `dropLast`, `dropWhile`, `chunk`, `pairs`, `zip`, `indexed` | yes | | | |
 | `mapNotNull`, `mapOrFail`, `flatten`, `join`, `fold`, `foldOrFail`, `runningFold` | yes | | | |
 
 - **An operation whose result depends on order takes only a list.** Call `toList()` first, and `sortBy()` where the order matters.
-- **Some can fail**, and return `Success|Failure`: a set's or a bag's `map()`, and every `groupBy()`, `uniqueBy()`, `fromListGroupedBy()` and `fromListIndexedBy()`, when a member or key they are given has no key; `fromListIndexedBy()` also for two equal keys; `zip()` for lists of different lengths; and `mapOrFail()` and `foldOrFail()` with their function's first failure.
+- **Some can fail**, and return `Success|Failure`: a set's or a bag's `map()`, and every `groupBy()`, `uniqueBy()`, `fromListGroupedBy()` and `fromListIndexedBy()`, when a member or key they are given has no key; `fromListIndexedBy()` also for two equal keys; `zip()` for lists of different lengths; and `mapOrFail()`, `mapValuesOrFail()` and `foldOrFail()` with their function's first failure.
 - **Functions are pure.** Code that performs an effect for each member uses a `foreach` over a list's `toArray()`.
 - **Sort keys are integers or strings.** Strings are ordered by their bytes, so `'10'` comes before `'9'`.
 - **`mapNotNull()` narrows a type**, which `filter()` can't: a function that gives null for all but one variant of a sealed union gives a list of that variant.
@@ -94,6 +94,9 @@ Some of what PHP's array functions do has no operation, since a chain of these s
 | `array_slice` | `drop()`, then `take()` |
 | `array_unshift` | `concat()`, with the list of the new elements first |
 | `array_column` | `map()`, or `ImmutableMap::fromListIndexedBy()` |
+| `array_merge`, `array_replace` of two maps | `ImmutableMap::withAll()` |
+| `array_flip`, `array_combine`, `array_fill_keys` | `ImmutableMap::fromEntries()` of a list mapped to entries |
+| `array_intersect_key`, `array_diff_key` | `ImmutableMap::filter()` by whether an `ImmutableSet` has the entry's key |
 | `array_count_values` | `ImmutableBag::fromList()` |
 | `array_intersect`, `array_diff` | `ImmutableSet::intersection()`, `ImmutableSet::difference()` |
 | `range`, `array_fill` | `generate()` |

@@ -333,6 +333,52 @@ final class ImmutableMapTest extends TestCase
         );
     }
 
+    public function test_a_map_is_empty_when_it_holds_no_key(): void
+    {
+        $this->assertTrue(ImmutableMap::empty()->isEmpty());
+        $this->assertFalse($this->map([ImmutableMapEntry::of(key: 'a', value: null)])->isEmpty());
+    }
+
+    public function test_a_map_with_all_of_another_has_the_others_value_under_a_key_both_hold(): void
+    {
+        $map = $this->map([ImmutableMapEntry::of(key: Sku::of('A1'), value: 1), ImmutableMapEntry::of(key: Sku::of('B2'), value: 2)]);
+        $other = $this->map([ImmutableMapEntry::of(key: Sku::of('C3'), value: 30), ImmutableMapEntry::of(key: Sku::of('A1'), value: 10)]);
+
+        $with = ImmutableMap::withAll($map, $other);
+
+        EqualityAssertion::assertEqual([Sku::of('A1'), Sku::of('B2'), Sku::of('C3')], $with->keys()->toArray());
+        $this->assertSame([10, 2, 30], $with->values()->toArray());
+    }
+
+    public function test_two_maps_merged_combine_the_two_values_under_a_key_both_hold(): void
+    {
+        $map = $this->map([ImmutableMapEntry::of(Sku::of('A1'), 'a'), ImmutableMapEntry::of(Sku::of('B2'), 'b')]);
+        $other = $this->map([ImmutableMapEntry::of(key: Sku::of('C3'), value: 3), ImmutableMapEntry::of(key: Sku::of('A1'), value: 1)]);
+
+        $merged = ImmutableMap::merge($map, $other, static fn (string $held, int $added): string => $held . $added);
+
+        EqualityAssertion::assertEqual([Sku::of('A1'), Sku::of('B2'), Sku::of('C3')], $merged->keys()->toArray());
+        $this->assertSame(['a1', 'b', 3], $merged->values()->toArray());
+    }
+
+    public function test_a_map_with_its_values_mapped_by_a_function_that_can_fail_is_the_map_or_the_first_failure(): void
+    {
+        $under = static fn (int $n): Success|Failure => match (true) {
+            $n < 10 => Success::of('n' . $n),
+            $n < 20 => Failure::of(KeyError::NotANumber),
+            default => Failure::of(KeyError::NotAValue),
+        };
+
+        EqualityAssertion::assertEqual(
+            Success::of($this->map([ImmutableMapEntry::of('a', 'n1'), ImmutableMapEntry::of('b', 'n2')])),
+            ImmutableMap::mapValuesOrFail($this->map([ImmutableMapEntry::of(key: 'a', value: 1), ImmutableMapEntry::of(key: 'b', value: 2)]), $under),
+        );
+        EqualityAssertion::assertEqual(
+            Failure::of(KeyError::NotANumber),
+            ImmutableMap::mapValuesOrFail($this->map([ImmutableMapEntry::of(key: 'a', value: 1), ImmutableMapEntry::of(key: 'b', value: 11), ImmutableMapEntry::of(key: 'c', value: 21)]), $under),
+        );
+    }
+
     /**
      * @param  ImmutableMapEntry<string, int>  $entry
      */
