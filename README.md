@@ -18,8 +18,8 @@ if (! $result instanceof Success) {
     // a member has no key: $result->error is a KeyError
 }
 $paid = $result->value;
-$paid->has($orderIdB);                                // true for an equal ID, whichever instance
-$all = $paid->with($orderIdC);                        // Success<Set<OrderId>>|Failure<KeyError>
+Set::has($paid, $orderIdB);                           // true for an equal ID, whichever instance
+$all = Set::with($paid, $orderIdC);                   // Success<Set<OrderId>>|Failure<KeyError>
 
 $prices = Map::fromEntries([Entry::of($skuA, $price)]); // Success<Map<Sku, Money>>|Failure<KeyError|MapError>
 
@@ -27,6 +27,7 @@ $sold = Bag::fromList([$skuA, $skuB, $skuA]);         // Success<Bag<Sku>>|Failu
 ```
 
 - **Found by equality.** A set or a bag finds a member, and a map a key, that `Equality::equal()` finds equal to the one asked for, never by which instance it is. A map keeps its keys' types: `'42'` and `42` are two keys.
+- **Views are instance methods, the rest static.** A read that takes nothing but the collection is called on it, as `$paid->toList()`. A lookup or a changed copy is a static method that takes the collection first, as `Set::has($paid, $orderId)` and `Set::union($paid, $shipped)`.
 - **Never changed.** `with()`, `without()` and the rest return another collection. Each is a `final readonly class`.
 - **Equal by what they hold.** Each implements `Value` and has one public property, a PHP array from each member's or key's `Key::of()` string, so `Equality::equal()` and `EqualityAssertion::assertEqual()` compare two of them with no code of their own: two sets with the same members are equal in whatever order each was filled. Don't read that property; call the methods.
 - **Listed in the order added.** `toList()` and `entries()` give a list in the order members or keys were first added, and a changed copy keeps the place of what it already held. That order is no part of the value, so code that needs one order sorts.
@@ -35,11 +36,11 @@ $sold = Bag::fromList([$skuA, $skuB, $skuA]);         // Success<Bag<Sku>>|Failu
 
 A member of a set or a bag, and a key of a map, is a value object, an enum case, a string or an integer, so PHPStan refuses a `Set<DateTimeImmutable>` or a float member. A map's values are of any type. PHPStan doesn't see inside a value object, so a member may still hold something that has no key. The methods that put a member or a key in return a `Failure` holding the `KeyError` then, each marked `#[\NoDiscard]`: `fromList()`, `fromEntries()` and `with()`. The reads and `without()` can't fail: a value with no key equals no member, so `has()` is false, `count()` is 0, `get()` is null and `without()` returns the collection as it is.
 
-| | Built by | Reads | Changed copies |
-|---|---|---|---|
-| `Set<T>` | `empty()`; `fromList($list)`, which keeps the first of equal elements; `fromBag($bag)`, each of a bag's members once | `size()`, `has($member)`, `toList()` | `with($member)`, `without($member)`, `union($set)`, `intersection($set)`, `difference($set)` |
-| `Map<K, V>` | `empty()`; `fromEntries($entries)`, which returns a `Failure` holding `MapError::DuplicateKey` for two entries with equal keys | `size()`, `has($key)`, `get($key)`, `keys()`, `values()`, `entries()` | `with($key, $value)`, which replaces the value under a key it holds; `without($key)` |
-| `Bag<T>` | `empty()`; `fromList($list)` | `size()`, which counts a member as many times as it is held; `count($member)`; `toList()` | `with($member)`, one more; `without($member)`, one fewer; `plus($bag)` |
+| | Built by | Views, on the instance | Lookups, static | Changed copies, static |
+|---|---|---|---|---|
+| `Set<T>` | `empty()`; `fromList($list)`, which keeps the first of equal elements; `fromBag($bag)`, each of a bag's members once | `size()`, `toList()` | `has($set, $member)` | `with($set, $member)`, `without($set, $member)`, `union($set, $other)`, `intersection($set, $other)`, `difference($set, $other)` |
+| `Map<K, V>` | `empty()`; `fromEntries($entries)`, which returns a `Failure` holding `MapError::DuplicateKey` for two entries with equal keys | `size()`, `keys()`, `values()`, `entries()` | `has($map, $key)`, `get($map, $key)` | `with($map, $key, $value)`, which replaces the value under a key it holds; `without($map, $key)` |
+| `Bag<T>` | `empty()`; `fromList($list)` | `size()`, which counts a member as many times as it is held; `toList()` | `count($bag, $member)` | `with($bag, $member)`, one more; `without($bag, $member)`, one fewer; `plus($bag, $other)` |
 
 Start from `empty()` where there is nothing yet: it returns the collection and no result, and PHPStan can't read an entry type from `Map::fromEntries([])`.
 

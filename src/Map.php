@@ -93,21 +93,26 @@ final readonly class Map implements Value
     /**
      * Whether the map holds a key equal to the value. A value with no key of its own equals no
      * key of the map, so the map doesn't have it.
+     *
+     * @param  self<Value|UnitEnum|string|int, mixed>  $map
      */
-    public function has(Value|UnitEnum|string|int $key): bool
+    public static function has(self $map, Value|UnitEnum|string|int $key): bool
     {
-        return $this->entry($key) !== null;
+        return self::entry($map, $key) !== null;
     }
 
     /**
      * The value under the key equal to the one given, or null when the map holds no such key.
      * Where a value may itself be null, has() tells the two apart.
      *
-     * @return V|null
+     * @template HeldV
+     *
+     * @param  self<Value|UnitEnum|string|int, HeldV>  $map
+     * @return HeldV|null
      */
-    public function get(Value|UnitEnum|string|int $key): mixed
+    public static function get(self $map, Value|UnitEnum|string|int $key): mixed
     {
-        return $this->entry($key)?->value;
+        return self::entry($map, $key)?->value;
     }
 
     /**
@@ -145,53 +150,64 @@ final readonly class Map implements Value
      * the key has no key of its own. Under a key the map already holds, the value replaces the
      * one held, in the key's place; a new key comes after the others.
      *
+     * @template HeldK of Value|UnitEnum|string|int
+     * @template HeldV
      * @template NewK of Value|UnitEnum|string|int
      * @template NewV
      *
+     * @param  self<HeldK, HeldV>  $map
      * @param  NewK  $key
      * @param  NewV  $value
-     * @return Success<self<K|NewK, V|NewV>>|Failure<KeyError>
+     * @return Success<self<HeldK|NewK, HeldV|NewV>>|Failure<KeyError>
      */
     #[NoDiscard]
-    public function with(Value|UnitEnum|string|int $key, mixed $value): Success|Failure
+    public static function with(self $map, Value|UnitEnum|string|int $key, mixed $value): Success|Failure
     {
         $keyOfKey = Key::of($key);
         if (! $keyOfKey instanceof Success) {
             return $keyOfKey;
         }
 
-        return Success::of(self::holding(array_replace($this->entriesByKey, [$keyOfKey->value => Entry::of($key, $value)])));
+        return Success::of(self::holding(array_replace($map->entriesByKey, [$keyOfKey->value => Entry::of($key, $value)])));
     }
 
     /**
      * The map without the key equal to the value, the rest in their order. A map that holds no
      * such key, as when the value has no key of its own, is returned as it is.
      *
-     * @return self<K, V>
+     * @template HeldK of Value|UnitEnum|string|int
+     * @template HeldV
+     *
+     * @param  self<HeldK, HeldV>  $map
+     * @return self<HeldK, HeldV>
      */
-    public function without(Value|UnitEnum|string|int $key): self
+    public static function without(self $map, Value|UnitEnum|string|int $key): self
     {
         $keyOfKey = Key::of($key);
         if (! $keyOfKey instanceof Success) {
-            return $this;
+            return $map;
         }
 
-        return self::holding(array_diff_key($this->entriesByKey, [$keyOfKey->value => $key]));
+        return self::holding(array_diff_key($map->entriesByKey, [$keyOfKey->value => $key]));
     }
 
     /**
      * The entry whose key equals the value, or null when the map holds none.
      *
-     * @return Entry<K, V>|null
+     * @template HeldK of Value|UnitEnum|string|int
+     * @template HeldV
+     *
+     * @param  self<HeldK, HeldV>  $map
+     * @return Entry<HeldK, HeldV>|null
      */
-    private function entry(Value|UnitEnum|string|int $key): ?Entry
+    private static function entry(self $map, Value|UnitEnum|string|int $key): ?Entry
     {
         $keyOfKey = Key::of($key);
         if (! $keyOfKey instanceof Success) {
             return null;
         }
 
-        return $this->entriesByKey[$keyOfKey->value] ?? null;
+        return $map->entriesByKey[$keyOfKey->value] ?? null;
     }
 
     /**

@@ -34,7 +34,7 @@ final class MapTest extends TestCase
         $this->assertSame([], Map::empty()->entries());
         $this->assertSame([], Map::empty()->keys());
         $this->assertSame([], Map::empty()->values());
-        $this->assertFalse(Map::empty()->has('a'));
+        $this->assertFalse(Map::has(Map::empty(), 'a'));
     }
 
     public function test_a_map_from_no_entries_equals_the_empty_map(): void
@@ -47,8 +47,8 @@ final class MapTest extends TestCase
         $map = $this->map([Entry::of(key: Sku::of('A1'), value: 3), Entry::of(key: Sku::of('B2'), value: 5)]);
 
         $this->assertSame(2, $map->size());
-        $this->assertSame(3, $map->get(Sku::of('A1')));
-        $this->assertSame(5, $map->get(Sku::of('B2')));
+        $this->assertSame(3, Map::get($map, Sku::of('A1')));
+        $this->assertSame(5, Map::get($map, Sku::of('B2')));
     }
 
     public function test_a_map_finds_a_key_equal_to_the_one_asked_for_whichever_instance_it_is(): void
@@ -56,30 +56,30 @@ final class MapTest extends TestCase
         $held = Money::of(minorUnits: 500, currency: Currency::Eur);
         $map = $this->map([Entry::of($held, 'five euros')]);
 
-        $this->assertTrue($map->has($held));
-        $this->assertTrue($map->has(Money::of(minorUnits: 500, currency: Currency::Eur)));
-        $this->assertSame('five euros', $map->get(Money::of(minorUnits: 500, currency: Currency::Eur)));
+        $this->assertTrue(Map::has($map, $held));
+        $this->assertTrue(Map::has($map, Money::of(minorUnits: 500, currency: Currency::Eur)));
+        $this->assertSame('five euros', Map::get($map, Money::of(minorUnits: 500, currency: Currency::Eur)));
     }
 
     public function test_a_map_gives_nothing_for_a_key_it_does_not_hold(): void
     {
         $map = $this->map([Entry::of(key: Sku::of('A1'), value: 3)]);
 
-        $this->assertFalse($map->has(Sku::of('B2')));
-        $this->assertNull($map->get(Sku::of('B2')));
-        $this->assertFalse($map->has('A1'));
-        $this->assertNull($map->get('A1'));
+        $this->assertFalse(Map::has($map, Sku::of('B2')));
+        $this->assertNull(Map::get($map, Sku::of('B2')));
+        $this->assertFalse(Map::has($map, 'A1'));
+        $this->assertNull(Map::get($map, 'A1'));
     }
 
     public function test_a_map_tells_a_key_that_is_a_string_of_digits_from_the_integer_and_from_another_spelling_of_the_number(): void
     {
         $map = $this->map([Entry::of('42', 'text'), Entry::of(key: 42, value: 'number'), Entry::of('007', 'agent')]);
 
-        $this->assertSame('text', $map->get('42'));
-        $this->assertSame('number', $map->get(key: 42));
-        $this->assertSame('agent', $map->get('007'));
-        $this->assertNull($map->get('7'));
-        $this->assertNull($map->get(key: 7));
+        $this->assertSame('text', Map::get($map, '42'));
+        $this->assertSame('number', Map::get(map: $map, key: 42));
+        $this->assertSame('agent', Map::get($map, '007'));
+        $this->assertNull(Map::get($map, '7'));
+        $this->assertNull(Map::get(map: $map, key: 7));
         $this->assertSame(['42', 42, '007'], $map->keys());
     }
 
@@ -87,18 +87,18 @@ final class MapTest extends TestCase
     {
         $map = $this->map([Entry::of(key: Currency::Eur, value: 100), Entry::of(key: Currency::Usd, value: 110)]);
 
-        $this->assertSame(110, $map->get(Currency::Usd));
-        $this->assertNull($map->get('USD'));
+        $this->assertSame(110, Map::get($map, Currency::Usd));
+        $this->assertNull(Map::get($map, 'USD'));
     }
 
     public function test_a_map_holding_null_under_a_key_has_the_key(): void
     {
         $map = $this->map([Entry::of(key: Sku::of('A1'), value: null), Entry::of(key: Sku::of('B2'), value: 5)]);
 
-        $this->assertTrue($map->has(Sku::of('A1')));
-        $this->assertNull($map->get(Sku::of('A1')));
-        $this->assertFalse($map->has(Sku::of('C3')));
-        $this->assertNull($map->get(Sku::of('C3')));
+        $this->assertTrue(Map::has($map, Sku::of('A1')));
+        $this->assertNull(Map::get($map, Sku::of('A1')));
+        $this->assertFalse(Map::has($map, Sku::of('C3')));
+        $this->assertNull(Map::get($map, Sku::of('C3')));
     }
 
     public function test_a_map_lists_its_keys_values_and_entries_in_the_order_the_keys_were_added(): void
@@ -149,8 +149,8 @@ final class MapTest extends TestCase
     {
         $map = $this->map([Entry::of(key: Sku::of('A1'), value: 3)]);
 
-        $with = $this->succeeded($map->with(key: Sku::of('B2'), value: 5));
-        $this->assertSame(5, $with->get(Sku::of('B2')));
+        $with = $this->succeeded(Map::with(map: $map, key: Sku::of('B2'), value: 5));
+        $this->assertSame(5, Map::get($with, Sku::of('B2')));
         EqualityAssertion::assertEqual([Sku::of('A1'), Sku::of('B2')], $with->keys());
     }
 
@@ -158,8 +158,8 @@ final class MapTest extends TestCase
     {
         $map = $this->map([Entry::of(key: Sku::of('A1'), value: 3)]);
 
-        $with = $this->succeeded($map->with(key: Sku::of('B2'), value: 5));
-        $this->assertFalse($map->has(Sku::of('B2')));
+        $with = $this->succeeded(Map::with(map: $map, key: Sku::of('B2'), value: 5));
+        $this->assertFalse(Map::has($map, Sku::of('B2')));
         $this->assertSame(1, $map->size());
     }
 
@@ -167,16 +167,16 @@ final class MapTest extends TestCase
     {
         $map = $this->map([Entry::of(key: Sku::of('A1'), value: 3), Entry::of(key: Sku::of('B2'), value: 5), Entry::of(key: Sku::of('C3'), value: 7)]);
 
-        $with = $this->succeeded($map->with(key: Sku::of('A1'), value: 4));
+        $with = $this->succeeded(Map::with(map: $map, key: Sku::of('A1'), value: 4));
         $this->assertSame(3, $with->size());
-        $this->assertSame(4, $with->get(Sku::of('A1')));
+        $this->assertSame(4, Map::get($with, Sku::of('A1')));
         $this->assertSame([4, 5, 7], $with->values());
-        $this->assertSame(3, $map->get(Sku::of('A1')));
+        $this->assertSame(3, Map::get($map, Sku::of('A1')));
     }
 
     public function test_the_empty_map_with_a_key_holds_its_value(): void
     {
-        $with = $this->succeeded(Map::empty()->with(key: Sku::of('A1'), value: 3));
+        $with = $this->succeeded(Map::with(map: Map::empty(), key: Sku::of('A1'), value: 3));
         EqualityAssertion::assertEqual($this->map([Entry::of(key: Sku::of('A1'), value: 3)]), $with);
     }
 
@@ -184,9 +184,9 @@ final class MapTest extends TestCase
     {
         $map = $this->map([Entry::of(key: Sku::of('A1'), value: 3), Entry::of(key: Sku::of('B2'), value: 5), Entry::of(key: Sku::of('C3'), value: 7)]);
 
-        $without = $map->without(Sku::of('B2'));
+        $without = Map::without($map, Sku::of('B2'));
 
-        $this->assertFalse($without->has(Sku::of('B2')));
+        $this->assertFalse(Map::has($without, Sku::of('B2')));
         $this->assertSame([3, 7], $without->values());
         $this->assertSame(3, $map->size());
     }
@@ -195,15 +195,15 @@ final class MapTest extends TestCase
     {
         $map = $this->map([Entry::of(key: Sku::of('A1'), value: 3)]);
 
-        EqualityAssertion::assertEqual($map, $map->without(Sku::of('B2')));
-        EqualityAssertion::assertEqual(Map::empty(), Map::empty()->without(Sku::of('B2')));
+        EqualityAssertion::assertEqual($map, Map::without($map, Sku::of('B2')));
+        EqualityAssertion::assertEqual(Map::empty(), Map::without(Map::empty(), Sku::of('B2')));
     }
 
     public function test_a_map_keyed_by_one_variant_is_a_map_keyed_by_its_sealed_union(): void
     {
         $byCircle = $this->map([Entry::of(Circle::of(size: 3), 'round')]);
 
-        $byShape = $this->succeeded($byCircle->with(Square::of(size: 3), 'square'));
+        $byShape = $this->succeeded(Map::with($byCircle, Square::of(size: 3), 'square'));
         $this->assertSame(2, $this->sizeOfMapByShape($byShape));
         $this->assertSame(1, $this->sizeOfMapByShape($byCircle));
         $this->assertSame(0, $this->sizeOfMapByShape(Map::empty()));
@@ -214,8 +214,8 @@ final class MapTest extends TestCase
         $date = new DateTimeImmutable('2026-01-01');
         $map = $this->map([Entry::of('opens', $date), Entry::of('level', NAN), Entry::of('readings', [1.5, 2.5])]);
 
-        $this->assertSame($date, $map->get('opens'));
-        $this->assertSame([1.5, 2.5], $map->get('readings'));
+        $this->assertSame($date, Map::get($map, 'opens'));
+        $this->assertSame([1.5, 2.5], Map::get($map, 'readings'));
         $this->assertSame(3, $map->size());
     }
 
@@ -236,8 +236,8 @@ final class MapTest extends TestCase
     {
         $map = $this->map([Entry::of(Reading::of(level: 1.5), 'low')]);
 
-        EqualityAssertion::assertEqual(Failure::of(KeyError::NotANumber), $map->with(Reading::of(NAN), 'none'));
-        EqualityAssertion::assertEqual(Failure::of(KeyError::NotAValue), $map->with(Appointment::at(new DateTimeImmutable('2026-01-01')), 'booked'));
+        EqualityAssertion::assertEqual(Failure::of(KeyError::NotANumber), Map::with($map, Reading::of(NAN), 'none'));
+        EqualityAssertion::assertEqual(Failure::of(KeyError::NotAValue), Map::with($map, Appointment::at(new DateTimeImmutable('2026-01-01')), 'booked'));
         $this->assertSame(1, $map->size());
     }
 
@@ -245,10 +245,10 @@ final class MapTest extends TestCase
     {
         $map = $this->map([Entry::of(Reading::of(level: 1.5), 'low')]);
 
-        $this->assertFalse($map->has(Reading::of(NAN)));
-        $this->assertNull($map->get(Reading::of(NAN)));
-        $this->assertFalse($map->has(Appointment::at(new DateTimeImmutable('2026-01-01'))));
-        EqualityAssertion::assertEqual($map, $map->without(Reading::of(NAN)));
+        $this->assertFalse(Map::has($map, Reading::of(NAN)));
+        $this->assertNull(Map::get($map, Reading::of(NAN)));
+        $this->assertFalse(Map::has($map, Appointment::at(new DateTimeImmutable('2026-01-01'))));
+        EqualityAssertion::assertEqual($map, Map::without($map, Reading::of(NAN)));
     }
 
     /**

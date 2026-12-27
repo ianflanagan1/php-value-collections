@@ -22,8 +22,8 @@ final class TallyTest extends TestCase
 
     public function test_a_tally_plus_another_counts_its_member_as_many_times_as_both(): void
     {
-        $twice = Tally::once(Sku::of('A1'))->plus(Tally::once(Sku::of('A1')));
-        $fiveTimes = $twice->plus($twice)->plus(Tally::once(Sku::of('A1')));
+        $twice = Tally::plus(Tally::once(Sku::of('A1')), Tally::once(Sku::of('A1')));
+        $fiveTimes = Tally::plus(Tally::plus($twice, $twice), Tally::once(Sku::of('A1')));
 
         $this->assertSame(2, $twice->count);
         $this->assertSame(5, $fiveTimes->count);
@@ -34,7 +34,7 @@ final class TallyTest extends TestCase
     {
         $once = Tally::once(Sku::of('A1'));
 
-        $twice = $once->plus($once);
+        $twice = Tally::plus($once, $once);
 
         $this->assertSame(2, $twice->count);
         $this->assertSame(1, $once->count);
@@ -42,9 +42,9 @@ final class TallyTest extends TestCase
 
     public function test_a_tally_with_one_fewer_counts_one_less(): void
     {
-        $twice = Tally::once(Sku::of('A1'))->plus(Tally::once(Sku::of('A1')));
+        $twice = Tally::plus(Tally::once(Sku::of('A1')), Tally::once(Sku::of('A1')));
 
-        $fewer = $twice->oneFewer();
+        $fewer = Tally::oneFewer($twice);
 
         $this->assertInstanceOf(Tally::class, $fewer);
         EqualityAssertion::assertEqual(Tally::once(Sku::of('A1')), $fewer);
@@ -53,14 +53,14 @@ final class TallyTest extends TestCase
 
     public function test_there_is_no_tally_of_one_fewer_than_once_since_none_counts_nothing(): void
     {
-        $this->assertNull(Tally::once(Sku::of('A1'))->oneFewer());
+        $this->assertNull(Tally::oneFewer(Tally::once(Sku::of('A1'))));
     }
 
     public function test_two_tallies_of_equal_members_and_the_same_count_are_equal(): void
     {
         EqualityAssertion::assertEqual(
-            Tally::once(Sku::of('A1'))->plus(Tally::once(Sku::of('A1'))),
-            Tally::once(Sku::of('A1'))->plus(Tally::once(Sku::of('A1'))),
+            Tally::plus(Tally::once(Sku::of('A1')), Tally::once(Sku::of('A1'))),
+            Tally::plus(Tally::once(Sku::of('A1')), Tally::once(Sku::of('A1'))),
         );
     }
 
@@ -69,6 +69,6 @@ final class TallyTest extends TestCase
         $once = Tally::once(Sku::of('A1'));
 
         $this->assertFalse(Equality::equal($once, Tally::once(Sku::of('B2'))));
-        $this->assertFalse(Equality::equal($once, $once->plus($once)));
+        $this->assertFalse(Equality::equal($once, Tally::plus($once, $once)));
     }
 }

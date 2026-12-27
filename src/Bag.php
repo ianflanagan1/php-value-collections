@@ -72,7 +72,7 @@ final readonly class Bag implements Value
             }
 
             $once = Tally::once($member);
-            $held[$key->value] = array_key_exists($key->value, $held) ? $held[$key->value]->plus($once) : $once;
+            $held[$key->value] = array_key_exists($key->value, $held) ? Tally::plus($held[$key->value], $once) : $once;
         }
 
         return Success::of(self::holding($held));
@@ -90,16 +90,17 @@ final readonly class Bag implements Value
      * How many times the bag holds a member equal to the value: none when it holds no such
      * member, as when the value has no key.
      *
+     * @param  self<Value|UnitEnum|string|int>  $bag
      * @return non-negative-int
      */
-    public function count(Value|UnitEnum|string|int $member): int
+    public static function count(self $bag, Value|UnitEnum|string|int $member): int
     {
         $key = Key::of($member);
-        if (! $key instanceof Success || ! array_key_exists($key->value, $this->talliesByKey)) {
+        if (! $key instanceof Success || ! array_key_exists($key->value, $bag->talliesByKey)) {
             return 0;
         }
 
-        return $this->talliesByKey[$key->value]->count;
+        return $bag->talliesByKey[$key->value]->count;
     }
 
     /**
@@ -120,13 +121,15 @@ final readonly class Bag implements Value
      * Returns a Success holding the bag holding the member once more, or a Failure holding why
      * the member has no key. A member the bag didn't hold comes after the others.
      *
-     * @template U of Value|UnitEnum|string|int
+     * @template Held of Value|UnitEnum|string|int
+     * @template Added of Value|UnitEnum|string|int
      *
-     * @param  U  $member
-     * @return Success<self<T|U>>|Failure<KeyError>
+     * @param  self<Held>  $bag
+     * @param  Added  $member
+     * @return Success<self<Held|Added>>|Failure<KeyError>
      */
     #[NoDiscard]
-    public function with(Value|UnitEnum|string|int $member): Success|Failure
+    public static function with(self $bag, Value|UnitEnum|string|int $member): Success|Failure
     {
         $key = Key::of($member);
         if (! $key instanceof Success) {
@@ -134,46 +137,51 @@ final readonly class Bag implements Value
         }
 
         $once = Tally::once($member);
-        $tally = array_key_exists($key->value, $this->talliesByKey) ? $this->talliesByKey[$key->value]->plus($once) : $once;
+        $tally = array_key_exists($key->value, $bag->talliesByKey) ? Tally::plus($bag->talliesByKey[$key->value], $once) : $once;
 
-        return Success::of(self::holding(array_replace($this->talliesByKey, [$key->value => $tally])));
+        return Success::of(self::holding(array_replace($bag->talliesByKey, [$key->value => $tally])));
     }
 
     /**
      * The bag holding the member equal to the value once less, the rest as they were. A bag that
      * holds no such member, as when the value has no key, is returned as it is.
      *
-     * @return self<T>
+     * @template Held of Value|UnitEnum|string|int
+     *
+     * @param  self<Held>  $bag
+     * @return self<Held>
      */
-    public function without(Value|UnitEnum|string|int $member): self
+    public static function without(self $bag, Value|UnitEnum|string|int $member): self
     {
         $key = Key::of($member);
-        if (! $key instanceof Success || ! array_key_exists($key->value, $this->talliesByKey)) {
-            return $this;
+        if (! $key instanceof Success || ! array_key_exists($key->value, $bag->talliesByKey)) {
+            return $bag;
         }
 
-        $fewer = $this->talliesByKey[$key->value]->oneFewer();
+        $fewer = Tally::oneFewer($bag->talliesByKey[$key->value]);
         if ($fewer === null) {
-            return self::holding(array_diff_key($this->talliesByKey, [$key->value => $member]));
+            return self::holding(array_diff_key($bag->talliesByKey, [$key->value => $member]));
         }
 
-        return self::holding(array_replace($this->talliesByKey, [$key->value => $fewer]));
+        return self::holding(array_replace($bag->talliesByKey, [$key->value => $fewer]));
     }
 
     /**
-     * The members of both bags, each as many times as the two hold it together: this bag's
+     * The members of both bags, each as many times as the two hold it together: the first's
      * members, and then those only the other holds, in its order.
      *
-     * @template U of Value|UnitEnum|string|int
+     * @template Held of Value|UnitEnum|string|int
+     * @template Added of Value|UnitEnum|string|int
      *
-     * @param  self<U>  $other
-     * @return self<T|U>
+     * @param  self<Held>  $bag
+     * @param  self<Added>  $other
+     * @return self<Held|Added>
      */
-    public function plus(self $other): self
+    public static function plus(self $bag, self $other): self
     {
-        $held = $this->talliesByKey;
+        $held = $bag->talliesByKey;
         foreach ($other->talliesByKey as $key => $tally) {
-            $held[$key] = array_key_exists($key, $held) ? $held[$key]->plus($tally) : $tally;
+            $held[$key] = array_key_exists($key, $held) ? Tally::plus($held[$key], $tally) : $tally;
         }
 
         return self::holding($held);

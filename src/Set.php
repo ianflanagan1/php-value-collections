@@ -101,12 +101,14 @@ final readonly class Set implements Value
     /**
      * Whether the set holds a member equal to the value. A value with no key equals no member,
      * so the set doesn't have it.
+     *
+     * @param  self<Value|UnitEnum|string|int>  $set
      */
-    public function has(Value|UnitEnum|string|int $member): bool
+    public static function has(self $set, Value|UnitEnum|string|int $member): bool
     {
         $key = Key::of($member);
 
-        return $key instanceof Success && array_key_exists($key->value, $this->membersByKey);
+        return $key instanceof Success && array_key_exists($key->value, $set->membersByKey);
     }
 
     /**
@@ -124,71 +126,84 @@ final readonly class Set implements Value
      * holding why the member has no key. A set that already holds an equal member is held as it
      * is.
      *
-     * @template U of Value|UnitEnum|string|int
+     * @template Held of Value|UnitEnum|string|int
+     * @template Added of Value|UnitEnum|string|int
      *
-     * @param  U  $member
-     * @return Success<self<T|U>>|Failure<KeyError>
+     * @param  self<Held>  $set
+     * @param  Added  $member
+     * @return Success<self<Held|Added>>|Failure<KeyError>
      */
     #[NoDiscard]
-    public function with(Value|UnitEnum|string|int $member): Success|Failure
+    public static function with(self $set, Value|UnitEnum|string|int $member): Success|Failure
     {
         $key = Key::of($member);
         if (! $key instanceof Success) {
             return $key;
         }
 
-        return Success::of(self::holding($this->membersByKey + [$key->value => $member]));
+        return Success::of(self::holding($set->membersByKey + [$key->value => $member]));
     }
 
     /**
      * The set without the member equal to the value, the rest in their order. A set that holds
      * no such member, as when the value has no key, is returned as it is.
      *
-     * @return self<T>
+     * @template Held of Value|UnitEnum|string|int
+     *
+     * @param  self<Held>  $set
+     * @return self<Held>
      */
-    public function without(Value|UnitEnum|string|int $member): self
+    public static function without(self $set, Value|UnitEnum|string|int $member): self
     {
         $key = Key::of($member);
         if (! $key instanceof Success) {
-            return $this;
+            return $set;
         }
 
-        return self::holding(array_diff_key($this->membersByKey, [$key->value => $member]));
+        return self::holding(array_diff_key($set->membersByKey, [$key->value => $member]));
     }
 
     /**
-     * The members of either set: this set's, and then those only the other holds, in its order.
+     * The members of either set: the first's, and then those only the other holds, in its order.
      *
-     * @template U of Value|UnitEnum|string|int
+     * @template Held of Value|UnitEnum|string|int
+     * @template Added of Value|UnitEnum|string|int
      *
-     * @param  self<U>  $other
-     * @return self<T|U>
+     * @param  self<Held>  $set
+     * @param  self<Added>  $other
+     * @return self<Held|Added>
      */
-    public function union(self $other): self
+    public static function union(self $set, self $other): self
     {
-        return self::holding($this->membersByKey + $other->membersByKey);
+        return self::holding($set->membersByKey + $other->membersByKey);
     }
 
     /**
-     * The members of this set that the other holds too, in this set's order.
+     * The members of the set that the other holds too, in the set's order.
      *
+     * @template Held of Value|UnitEnum|string|int
+     *
+     * @param  self<Held>  $set
      * @param  self<Value|UnitEnum|string|int>  $other
-     * @return self<T>
+     * @return self<Held>
      */
-    public function intersection(self $other): self
+    public static function intersection(self $set, self $other): self
     {
-        return self::holding(array_intersect_key($this->membersByKey, $other->membersByKey));
+        return self::holding(array_intersect_key($set->membersByKey, $other->membersByKey));
     }
 
     /**
-     * The members of this set that the other doesn't hold, in this set's order.
+     * The members of the set that the other doesn't hold, in the set's order.
      *
+     * @template Held of Value|UnitEnum|string|int
+     *
+     * @param  self<Held>  $set
      * @param  self<Value|UnitEnum|string|int>  $other
-     * @return self<T>
+     * @return self<Held>
      */
-    public function difference(self $other): self
+    public static function difference(self $set, self $other): self
     {
-        return self::holding(array_diff_key($this->membersByKey, $other->membersByKey));
+        return self::holding(array_diff_key($set->membersByKey, $other->membersByKey));
     }
 
     /**
