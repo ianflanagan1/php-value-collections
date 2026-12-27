@@ -79,7 +79,7 @@ Each is on the class of the collection it takes. A map's functions take an `Immu
 - **Some can fail**, and return `Success|Failure`: a set's or a bag's `map()`, and every `groupBy()`, `uniqueBy()`, `fromListGroupedBy()` and `fromListIndexedBy()`, when a member or key they are given has no key; `fromListIndexedBy()` also for two equal keys; `zip()` for lists of different lengths; and `mapOrFail()` with its function's first failure.
 - **Functions are pure.** Code that performs an effect for each member uses a `foreach` over a list's `toArray()`.
 - **Sort keys are integers or strings.** Strings are ordered by their bytes, so `'10'` comes before `'9'`.
-- **`sum()` takes integers**, and throws a `TypeError` when the total doesn't fit one.
+- **`sum()` takes integers**, and returns a `Failure` holding `SumError::OutOfRange` when the total doesn't fit one.
 
 `partition()` returns an `ImmutablePartition`, with `passing` and `rest`; `pairs()` and `zip()` give `ImmutableListPair`s, with `left` and `right`; and `indexed()` gives `ImmutableListElement`s, with `position` and `element`.
 

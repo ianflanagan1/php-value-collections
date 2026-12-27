@@ -276,12 +276,14 @@ final readonly class ImmutableSet implements Value
     }
 
     /**
-     * The total of the members: 0 for an empty set. Throws a TypeError when the total is outside
-     * the range of an integer.
+     * The total of the members: 0 for an empty set.
+     * Fails when the total is outside the range of an integer.
      *
      * @param  self<int>  $set
+     * @return Success<int>|Failure<SumError>
      */
-    public static function sum(self $set): int
+    #[NoDiscard]
+    public static function sum(self $set): Success|Failure
     {
         return ImmutableList::sum($set->toList());
     }

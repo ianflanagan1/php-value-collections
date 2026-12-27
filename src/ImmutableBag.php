@@ -258,12 +258,14 @@ final readonly class ImmutableBag implements Value
     }
 
     /**
-     * The total of the members, each added as many times as it is held: 0 for an empty bag. Throws
-     * a TypeError when the total is outside the range of an integer.
+     * The total of the members, each added as many times as it is held: 0 for an empty bag.
+     * Fails when the total is outside the range of an integer.
      *
      * @param  self<int>  $bag
+     * @return Success<int>|Failure<SumError>
      */
-    public static function sum(self $bag): int
+    #[NoDiscard]
+    public static function sum(self $bag): Success|Failure
     {
         return ImmutableList::sum($bag->toList());
     }

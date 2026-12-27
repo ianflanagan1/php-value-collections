@@ -386,8 +386,8 @@ final class ImmutableSetTest extends TestCase
 
     public function test_the_sum_of_a_set_is_the_total_of_its_members(): void
     {
-        $this->assertSame(6, ImmutableSet::sum($this->set([1, 2, 3])));
-        $this->assertSame(0, ImmutableSet::sum(ImmutableSet::empty()));
+        EqualityAssertion::assertEqual(Success::of(value: 6), ImmutableSet::sum($this->set([1, 2, 3])));
+        EqualityAssertion::assertEqual(Success::of(value: 0), ImmutableSet::sum(ImmutableSet::empty()));
     }
 
     public function test_a_set_grouped_is_a_map_from_each_key_to_the_set_of_its_members(): void

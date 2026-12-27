@@ -12,6 +12,7 @@ use IanFlanagan\PhpValueCollections\ImmutableList;
 use IanFlanagan\PhpValueCollections\ImmutableListElement;
 use IanFlanagan\PhpValueCollections\ImmutableListError;
 use IanFlanagan\PhpValueCollections\ImmutableListPair;
+use IanFlanagan\PhpValueCollections\SumError;
 use IanFlanagan\PhpValueCollections\Tests\Fixtures\Reading;
 use IanFlanagan\PhpValueCollections\Tests\Fixtures\Sku;
 use IanFlanagan\PhpValueEquality\Equality;
@@ -115,8 +116,29 @@ final class ImmutableListTest extends TestCase
 
     public function test_the_sum_of_a_list_is_the_total_of_its_elements(): void
     {
-        $this->assertSame(7, ImmutableList::sum($this->list([1, 3, 3])));
-        $this->assertSame(0, ImmutableList::sum($this->list(items: [])));
+        EqualityAssertion::assertEqual(Success::of(value: 7), ImmutableList::sum($this->list([1, 3, 3])));
+        EqualityAssertion::assertEqual(Success::of(value: 0), ImmutableList::sum($this->list(items: [])));
+    }
+
+    public function test_a_sum_is_exact_up_to_either_end_of_the_range_of_an_integer(): void
+    {
+        EqualityAssertion::assertEqual(Success::of(PHP_INT_MAX), ImmutableList::sum($this->list([PHP_INT_MAX - 1, 1])));
+        EqualityAssertion::assertEqual(Success::of(PHP_INT_MIN), ImmutableList::sum($this->list([PHP_INT_MIN + 1, -1])));
+        EqualityAssertion::assertEqual(Success::of(value: 4294967296), ImmutableList::sum($this->list([4294967295, 1])));
+        EqualityAssertion::assertEqual(Success::of(value: -4294967297), ImmutableList::sum($this->list([-4294967296, -1])));
+    }
+
+    public function test_a_total_outside_the_range_of_an_integer_is_a_failure(): void
+    {
+        EqualityAssertion::assertEqual(Failure::of(SumError::OutOfRange), ImmutableList::sum($this->list([PHP_INT_MAX, 1])));
+        EqualityAssertion::assertEqual(Failure::of(SumError::OutOfRange), ImmutableList::sum($this->list([PHP_INT_MIN, -1])));
+    }
+
+    public function test_the_order_of_the_elements_never_changes_whether_a_total_fits(): void
+    {
+        EqualityAssertion::assertEqual(Success::of(PHP_INT_MAX), ImmutableList::sum($this->list([PHP_INT_MAX, 1, -1])));
+        EqualityAssertion::assertEqual(Success::of(PHP_INT_MAX), ImmutableList::sum($this->list([-1, 1, PHP_INT_MAX])));
+        EqualityAssertion::assertEqual(Success::of(value: -1), ImmutableList::sum($this->list([PHP_INT_MIN, PHP_INT_MAX])));
     }
 
     public function test_a_list_unique_by_a_key_keeps_the_first_element_with_each(): void

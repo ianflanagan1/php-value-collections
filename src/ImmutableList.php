@@ -242,14 +242,30 @@ final readonly class ImmutableList implements Value
     }
 
     /**
-     * The total of the elements: 0 for an empty list. Throws a TypeError when the total is outside
-     * the range of an integer.
+     * The total of the elements: 0 for an empty list.
+     * Fails when the total is outside the range of an integer.
      *
      * @param  self<int>  $list
+     * @return Success<int>|Failure<SumError>
      */
-    public static function sum(self $list): int
+    #[NoDiscard]
+    public static function sum(self $list): Success|Failure
     {
-        return array_sum($list->items);
+        // The sums of the high and the low 32 bits, which can't overflow, so that a total that fits
+        // is found whatever the totals on the way to it.
+        $high = 0;
+        $low = 0;
+        foreach ($list->items as $element) {
+            $high += $element >> 32;
+            $low += $element & 0xFFFFFFFF;
+        }
+
+        $high += $low >> 32;
+        if ($high < -0x80000000 || $high > 0x7FFFFFFF) {
+            return Failure::of(SumError::OutOfRange);
+        }
+
+        return Success::of(($high << 32) | ($low & 0xFFFFFFFF));
     }
 
     /**
