@@ -8,13 +8,13 @@ use IanFlanagan\PhpResultType\Value;
 use UnitEnum;
 
 /**
- * A member and how many times a bag holds it, which is once or more: what a Bag holds for each
+ * A member and how many times a bag holds it, which is once or more: what a ImmutableBag holds for each
  * of its members, in place of a pair told apart by position. No tally counts nothing, so no
  * factory method takes a number.
  *
  * @template-covariant T of Value|UnitEnum|string|int
  */
-final readonly class Tally implements Value
+final readonly class ImmutableBagTally implements Value
 {
     /**
      * @param  T  $member

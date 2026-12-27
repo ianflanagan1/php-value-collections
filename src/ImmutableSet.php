@@ -27,7 +27,7 @@ use UnitEnum;
  *
  * @template-covariant T of Value|UnitEnum|string|int
  */
-final readonly class Set implements Value
+final readonly class ImmutableSet implements Value
 {
     /**
      * @param  array<string, T>  $membersByKey  Each member under its key, as Key::of() gives it,
@@ -79,13 +79,13 @@ final readonly class Set implements Value
      *
      * @template U of Value|UnitEnum|string|int
      *
-     * @param  Bag<U>  $bag
+     * @param  ImmutableBag<U>  $bag
      * @return self<U>
      */
-    public static function fromBag(Bag $bag): self
+    public static function fromBag(ImmutableBag $bag): self
     {
         return self::holding(array_map(
-            static fn (Tally $tally): Value|UnitEnum|string|int => $tally->member,
+            static fn (ImmutableBagTally $tally): Value|UnitEnum|string|int => $tally->member,
             $bag->talliesByKey,
         ));
     }

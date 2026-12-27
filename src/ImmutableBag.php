@@ -29,10 +29,10 @@ use UnitEnum;
  *
  * @template-covariant T of Value|UnitEnum|string|int
  */
-final readonly class Bag implements Value
+final readonly class ImmutableBag implements Value
 {
     /**
-     * @param  array<string, Tally<T>>  $talliesByKey  Each member, with how many times the bag
+     * @param  array<string, ImmutableBagTally<T>>  $talliesByKey  Each member, with how many times the bag
      *                                                 holds it, under the member's key, as
      *                                                 Key::of() gives it, in the order the
      *                                                 members were first added. Read the members
@@ -71,8 +71,8 @@ final readonly class Bag implements Value
                 return $key;
             }
 
-            $once = Tally::once($member);
-            $held[$key->value] = array_key_exists($key->value, $held) ? Tally::plus($held[$key->value], $once) : $once;
+            $once = ImmutableBagTally::once($member);
+            $held[$key->value] = array_key_exists($key->value, $held) ? ImmutableBagTally::plus($held[$key->value], $once) : $once;
         }
 
         return Success::of(self::holding($held));
@@ -83,7 +83,7 @@ final readonly class Bag implements Value
      */
     public function size(): int
     {
-        return array_sum(array_map(static fn (Tally $tally): int => $tally->count, $this->talliesByKey));
+        return array_sum(array_map(static fn (ImmutableBagTally $tally): int => $tally->count, $this->talliesByKey));
     }
 
     /**
@@ -112,7 +112,7 @@ final readonly class Bag implements Value
     public function toList(): array
     {
         return array_merge(...array_values(array_map(
-            static fn (Tally $tally): array => array_pad(array: [], length: $tally->count, value: $tally->member),
+            static fn (ImmutableBagTally $tally): array => array_pad(array: [], length: $tally->count, value: $tally->member),
             $this->talliesByKey,
         )));
     }
@@ -136,8 +136,8 @@ final readonly class Bag implements Value
             return $key;
         }
 
-        $once = Tally::once($member);
-        $tally = array_key_exists($key->value, $bag->talliesByKey) ? Tally::plus($bag->talliesByKey[$key->value], $once) : $once;
+        $once = ImmutableBagTally::once($member);
+        $tally = array_key_exists($key->value, $bag->talliesByKey) ? ImmutableBagTally::plus($bag->talliesByKey[$key->value], $once) : $once;
 
         return Success::of(self::holding(array_replace($bag->talliesByKey, [$key->value => $tally])));
     }
@@ -158,7 +158,7 @@ final readonly class Bag implements Value
             return $bag;
         }
 
-        $fewer = Tally::oneFewer($bag->talliesByKey[$key->value]);
+        $fewer = ImmutableBagTally::oneFewer($bag->talliesByKey[$key->value]);
         if ($fewer === null) {
             return self::holding(array_diff_key($bag->talliesByKey, [$key->value => $member]));
         }
@@ -181,7 +181,7 @@ final readonly class Bag implements Value
     {
         $held = $bag->talliesByKey;
         foreach ($other->talliesByKey as $key => $tally) {
-            $held[$key] = array_key_exists($key, $held) ? Tally::plus($held[$key], $tally) : $tally;
+            $held[$key] = array_key_exists($key, $held) ? ImmutableBagTally::plus($held[$key], $tally) : $tally;
         }
 
         return self::holding($held);
@@ -191,7 +191,7 @@ final readonly class Bag implements Value
      * What the empty bag holds. PHPStan reads no member type from a bare [] where an argument
      * should say one, and reads it from this return type.
      *
-     * @return array<string, Tally<never>>
+     * @return array<string, ImmutableBagTally<never>>
      */
     private static function noTallies(): array
     {
@@ -204,7 +204,7 @@ final readonly class Bag implements Value
      *
      * @template U of Value|UnitEnum|string|int
      *
-     * @param  array<string, Tally<U>>  $talliesByKey
+     * @param  array<string, ImmutableBagTally<U>>  $talliesByKey
      * @return self<U>
      */
     private static function holding(array $talliesByKey): self

@@ -8,13 +8,13 @@ use IanFlanagan\PhpResultType\Value;
 use UnitEnum;
 
 /**
- * A key and the value a map holds under it: what Map::fromEntries() takes and Map::entries()
+ * A key and the value a map holds under it: what ImmutableMap::fromEntries() takes and ImmutableMap::entries()
  * gives, in place of a pair told apart by position.
  *
  * @template-covariant K of Value|UnitEnum|string|int
  * @template-covariant V
  */
-final readonly class Entry implements Value
+final readonly class ImmutableMapEntry implements Value
 {
     /**
      * @param  K  $key

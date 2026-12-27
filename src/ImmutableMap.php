@@ -30,10 +30,10 @@ use UnitEnum;
  * @template-covariant K of Value|UnitEnum|string|int
  * @template-covariant V
  */
-final readonly class Map implements Value
+final readonly class ImmutableMap implements Value
 {
     /**
-     * @param  array<string, Entry<K, V>>  $entriesByKey  Each entry under the key of its key, as
+     * @param  array<string, ImmutableMapEntry<K, V>>  $entriesByKey  Each entry under the key of its key, as
      *                                                    Key::of() gives it, in the order the
      *                                                    keys were added. Read the entries with
      *                                                    entries().
@@ -59,8 +59,8 @@ final readonly class Map implements Value
      * @template NewK of Value|UnitEnum|string|int
      * @template NewV
      *
-     * @param  list<Entry<NewK, NewV>>  $entries
-     * @return Success<self<NewK, NewV>>|Failure<KeyError|MapError>
+     * @param  list<ImmutableMapEntry<NewK, NewV>>  $entries
+     * @return Success<self<NewK, NewV>>|Failure<KeyError|ImmutableMapError>
      */
     #[NoDiscard]
     public static function fromEntries(array $entries): Success|Failure
@@ -73,7 +73,7 @@ final readonly class Map implements Value
             }
 
             if (array_key_exists($key->value, $held)) {
-                return Failure::of(MapError::DuplicateKey);
+                return Failure::of(ImmutableMapError::DuplicateKey);
             }
 
             $held[$key->value] = $entry;
@@ -122,7 +122,7 @@ final readonly class Map implements Value
      */
     public function keys(): array
     {
-        return array_map(static fn (Entry $entry): Value|UnitEnum|string|int => $entry->key, $this->entries());
+        return array_map(static fn (ImmutableMapEntry $entry): Value|UnitEnum|string|int => $entry->key, $this->entries());
     }
 
     /**
@@ -132,13 +132,13 @@ final readonly class Map implements Value
      */
     public function values(): array
     {
-        return array_map(static fn (Entry $entry): mixed => $entry->value, $this->entries());
+        return array_map(static fn (ImmutableMapEntry $entry): mixed => $entry->value, $this->entries());
     }
 
     /**
      * The entries, in the order their keys were added: what a loop over the map visits.
      *
-     * @return list<Entry<K, V>>
+     * @return list<ImmutableMapEntry<K, V>>
      */
     public function entries(): array
     {
@@ -168,7 +168,7 @@ final readonly class Map implements Value
             return $keyOfKey;
         }
 
-        return Success::of(self::holding(array_replace($map->entriesByKey, [$keyOfKey->value => Entry::of($key, $value)])));
+        return Success::of(self::holding(array_replace($map->entriesByKey, [$keyOfKey->value => ImmutableMapEntry::of($key, $value)])));
     }
 
     /**
@@ -198,9 +198,9 @@ final readonly class Map implements Value
      * @template HeldV
      *
      * @param  self<HeldK, HeldV>  $map
-     * @return Entry<HeldK, HeldV>|null
+     * @return ImmutableMapEntry<HeldK, HeldV>|null
      */
-    private static function entry(self $map, Value|UnitEnum|string|int $key): ?Entry
+    private static function entry(self $map, Value|UnitEnum|string|int $key): ?ImmutableMapEntry
     {
         $keyOfKey = Key::of($key);
         if (! $keyOfKey instanceof Success) {
@@ -214,7 +214,7 @@ final readonly class Map implements Value
      * What the empty map holds. PHPStan reads no entry type from a bare [] where an argument
      * should say one, and reads it from this return type.
      *
-     * @return array<string, Entry<never, never>>
+     * @return array<string, ImmutableMapEntry<never, never>>
      */
     private static function noEntries(): array
     {
@@ -228,7 +228,7 @@ final readonly class Map implements Value
      * @template NewK of Value|UnitEnum|string|int
      * @template NewV
      *
-     * @param  array<string, Entry<NewK, NewV>>  $entriesByKey
+     * @param  array<string, ImmutableMapEntry<NewK, NewV>>  $entriesByKey
      * @return self<NewK, NewV>
      */
     private static function holding(array $entriesByKey): self

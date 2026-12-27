@@ -1,6 +1,6 @@
 # php-value-collections
 
-The collection types `Set`, `Map` and `Bag`, which find a member or a key by [php-value-equality](https://github.com/ianflanagan1/php-value-equality)'s `Equality::equal()`, and keep each under its `Key::of()`.
+The collection types `ImmutableSet`, `ImmutableMap` and `ImmutableBag`, which find a member or a key by [php-value-equality](https://github.com/ianflanagan1/php-value-equality)'s `Equality::equal()`, and keep each under its `Key::of()`.
 
 ## Checks
 
@@ -51,19 +51,20 @@ from the root package.
 
 ## Layout
 
-- `src/`: `Set`, `Map`, `Bag`, `Entry`, `Tally` and `MapError`, value code
-- `tests/`: one test file for each of `Set`, `Map`, `Bag`, `Entry` and `Tally`, and in `tests/Fixtures/` the value objects and enums they hold
+- `src/`: `ImmutableSet`, `ImmutableMap`, `ImmutableBag`, `ImmutableMapEntry`, `ImmutableBagTally` and `ImmutableMapError`, value code
+- `tests/`: one test file for each of `ImmutableSet`, `ImmutableMap`, `ImmutableBag`, `ImmutableMapEntry` and `ImmutableBagTally`, and in `tests/Fixtures/` the value objects and enums they hold
 
 ## Decisions made
 
-- `Map::fromEntries()` fails with `KeyError|MapError`, two enums rather than one family, so that `KeyError` stays the one error every collection's `fromList()` and `with()` share.
-- The shared collection types are `Set`, `Map` and `Bag`, each a value object with one public property keyed by `Key::of()` (`membersByKey`, `entriesByKey`, `talliesByKey`), so `Equality` compares two with no change to it. A map's entry is `Entry` and a bag's member with its count is `Tally`, since a pair told apart by position is banned. None implements `Traversable`, `ArrayAccess` or `Countable`.
+- `ImmutableMap::fromEntries()` fails with `KeyError|ImmutableMapError`, two enums rather than one family, so that `KeyError` stays the one error every collection's `fromList()` and `with()` share.
+- Each type's name starts with `Immutable`, though no mutable version exists, so that a reader needn't open the class to know. A type that only makes sense as part of one collection starts with that collection's name (`ImmutableMapEntry`, `ImmutableMapError`, `ImmutableBagTally`), since the namespace holds them side by side and doesn't say it.
+- The shared collection types are `ImmutableSet`, `ImmutableMap` and `ImmutableBag`, each a value object with one public property keyed by `Key::of()` (`membersByKey`, `entriesByKey`, `talliesByKey`), so `Equality` compares two with no change to it. A map's entry is `ImmutableMapEntry` and a bag's member with its count is `ImmutableBagTally`, since a pair told apart by position is banned. None implements `Traversable`, `ArrayAccess` or `Countable`.
 - Their method names are the same for all three, and are to be the same in TypeScript and Go: `empty`, `fromList` (`fromEntries` for a map), `size`, `has`, `toList` (`entries` for a map), `with`, `without`; `union`, `intersection` and `difference` for a set; `get`, `keys` and `values` for a map; `count` and `plus` for a bag.
-- An instance method takes nothing and returns another type: `size`, `toList`, `keys`, `values`, `entries`. Everything else, `Tally`'s `plus` and `oneFewer` and `Map`'s private `entry` among them, is a static method of its class that takes the collection first, as `Set::with($set, $member)`, as code-rulebook's `only-views-are-methods-of-checked-records` asks.
+- An instance method takes nothing and returns another type: `size`, `toList`, `keys`, `values`, `entries`. Everything else, `ImmutableBagTally`'s `plus` and `oneFewer` and `ImmutableMap`'s private `entry` among them, is a static method of its class that takes the collection first, as `ImmutableSet::with($set, $member)`, as code-rulebook's `only-views-are-methods-of-checked-records` asks.
 - Only the methods that put a member or a key in return a result, failing with a `KeyError`: `fromList()`, `fromEntries()` and `with()`. A read or `without()` given a value with no key answers as for a value the collection doesn't hold, which is true: such a value equals no member.
-- Each collection type calls its constructor in one private static method, `holding()` (`Tally`'s is `counting()`), which takes what is already keyed. Its factory methods and changed copies call it. A changed copy can't go through `fromList()`, which returns a failure that can't happen for members a collection already holds. `one-factory-function-calls-each-constructor` makes the shared collection types this exception, where every other core type calls its constructor inside a public static factory method.
-- A bag's distinct members are `Set::fromBag($bag)`, not a method of `Bag`: only `Set` can build a set without keying each member again, and `Bag` referencing `Set` as well would be a cycle.
-- `Tally` has no factory method that takes a count, so none can count nothing: `once()`, `plus()` and `oneFewer()`, which returns null for a member held once.
+- Each collection type calls its constructor in one private static method, `holding()` (`ImmutableBagTally`'s is `counting()`), which takes what is already keyed. Its factory methods and changed copies call it. A changed copy can't go through `fromList()`, which returns a failure that can't happen for members a collection already holds. `one-factory-function-calls-each-constructor` makes the shared collection types this exception, where every other core type calls its constructor inside a public static factory method.
+- A bag's distinct members are `ImmutableSet::fromBag($bag)`, not a method of `ImmutableBag`: only `ImmutableSet` can build a set without keying each member again, and `ImmutableBag` referencing `ImmutableSet` as well would be a cycle.
+- `ImmutableBagTally` has no factory method that takes a count, so none can count nothing: `once()`, `plus()` and `oneFewer()`, which returns null for a member held once.
 - This project's tests compare with `EqualityAssertion::assertEqual()`, never `assertEquals()`, or `assertSame()` on an object or an array that holds one.
 - Every function that can fail, private helpers among them, returns php-result-type's `Success<T>|Failure<E>`, `Success::of($value)` or `Failure::of($error)`, and is marked `#[NoDiscard]`; none returns `T|SomeError`. A caller tells the two apart with `instanceof Success`, which keeps the type arguments of a union, and passes a `Failure` on as it is. An error type implements `ResultErrorInterface`, which extends `Value`: an enum implements it, and a sealed union's interface extends it. Tests assert a failure with `EqualityAssertion::assertEqual(Failure::of(...), ...)`, and unwrap a success by failing the test when it isn't `instanceof Success`.
 
