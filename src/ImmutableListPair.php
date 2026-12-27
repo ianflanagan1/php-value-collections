@@ -7,8 +7,8 @@ namespace IanFlanagan\PhpValueCollections;
 use IanFlanagan\PhpResultType\Value;
 
 /**
- * Two elements side by side: one from each of the lists Lists::zip() takes, or an element of the
- * list Lists::pairs() takes and the next.
+ * Two elements side by side: one from each of the lists ImmutableList::zip() takes, or an element of the
+ * list ImmutableList::pairs() takes and the next.
  *
  * @template-covariant L
  * @template-covariant R

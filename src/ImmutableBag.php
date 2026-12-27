@@ -59,14 +59,14 @@ final readonly class ImmutableBag implements Value
      *
      * @template U of Value|UnitEnum|string|int
      *
-     * @param  list<U>  $members
+     * @param  ImmutableList<U>  $members
      * @return Success<self<U>>|Failure<KeyError>
      */
     #[NoDiscard]
-    public static function fromList(array $members): Success|Failure
+    public static function fromList(ImmutableList $members): Success|Failure
     {
         $held = [];
-        foreach ($members as $member) {
+        foreach ($members->items as $member) {
             $key = Key::of($member);
             if (! $key instanceof Success) {
                 return $key;
@@ -108,14 +108,14 @@ final readonly class ImmutableBag implements Value
      * The members, each as many times as the bag holds it, in the order each was first added:
      * what a loop over the bag visits.
      *
-     * @return list<T>
+     * @return ImmutableList<T>
      */
-    public function toList(): array
+    public function toList(): ImmutableList
     {
-        return array_merge(...array_values(array_map(
+        return ImmutableList::fromArray(array_merge(...array_values(array_map(
             static fn (ImmutableBagTally $tally): array => array_pad(array: [], length: $tally->count, value: $tally->member),
             $this->talliesByKey,
-        )));
+        ))));
     }
 
     /**
@@ -228,7 +228,7 @@ final readonly class ImmutableBag implements Value
      */
     public static function some(self $bag, Closure $passes): bool
     {
-        return Lists::some($bag->toList(), $passes);
+        return ImmutableList::some($bag->toList(), $passes);
     }
 
     /**
@@ -241,7 +241,7 @@ final readonly class ImmutableBag implements Value
      */
     public static function every(self $bag, Closure $passes): bool
     {
-        return Lists::every($bag->toList(), $passes);
+        return ImmutableList::every($bag->toList(), $passes);
     }
 
     /**
@@ -265,7 +265,7 @@ final readonly class ImmutableBag implements Value
      */
     public static function sum(self $bag): int
     {
-        return Lists::sum($bag->toList());
+        return ImmutableList::sum($bag->toList());
     }
 
     /**
@@ -282,7 +282,7 @@ final readonly class ImmutableBag implements Value
     #[NoDiscard]
     public static function map(self $bag, Closure $transform): Success|Failure
     {
-        return self::fromList(Lists::map($bag->toList(), $transform));
+        return self::fromList(ImmutableList::map($bag->toList(), $transform));
     }
 
     /**
@@ -298,7 +298,7 @@ final readonly class ImmutableBag implements Value
     public static function flatMap(self $bag, Closure $transform): self
     {
         $held = [];
-        foreach ($bag->toList() as $member) {
+        foreach ($bag->toList()->items as $member) {
             foreach ($transform($member)->talliesByKey as $key => $tally) {
                 $held[$key] = array_key_exists($key, $held) ? ImmutableBagTally::plus($held[$key], $tally) : $tally;
             }
@@ -323,16 +323,16 @@ final readonly class ImmutableBag implements Value
     {
         // Grouping the keys the members are held under, not the members, so that each group is
         // built from what is already keyed.
-        $groups = ImmutableMap::ofGroups(
-            array_keys($bag->talliesByKey),
+        $groups = ImmutableMap::fromListGroupedBy(
+            ImmutableList::fromArray(array_keys($bag->talliesByKey)),
             static fn (string $key): Value|UnitEnum|string|int => $keyOf($bag->talliesByKey[$key]->member),
         );
         if (! $groups instanceof Success) {
             return $groups;
         }
 
-        return Success::of(ImmutableMap::mapValues($groups->value, static fn (array $keys): self => self::holding(
-            array_combine($keys, array_map(static fn (string $key): ImmutableBagTally => $bag->talliesByKey[$key], $keys)),
+        return Success::of(ImmutableMap::mapValues($groups->value, static fn (ImmutableList $keys): self => self::holding(
+            array_combine($keys->items, array_map(static fn (string $key): ImmutableBagTally => $bag->talliesByKey[$key], $keys->items)),
         )));
     }
 

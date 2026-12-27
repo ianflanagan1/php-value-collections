@@ -55,14 +55,14 @@ final readonly class ImmutableSet implements Value
      *
      * @template U of Value|UnitEnum|string|int
      *
-     * @param  list<U>  $members
+     * @param  ImmutableList<U>  $members
      * @return Success<self<U>>|Failure<KeyError>
      */
     #[NoDiscard]
-    public static function fromList(array $members): Success|Failure
+    public static function fromList(ImmutableList $members): Success|Failure
     {
         $held = [];
-        foreach ($members as $member) {
+        foreach ($members->items as $member) {
             $key = Key::of($member);
             if (! $key instanceof Success) {
                 return $key;
@@ -115,11 +115,11 @@ final readonly class ImmutableSet implements Value
     /**
      * The members, in the order they were added: what a loop over the set visits.
      *
-     * @return list<T>
+     * @return ImmutableList<T>
      */
-    public function toList(): array
+    public function toList(): ImmutableList
     {
-        return array_values($this->membersByKey);
+        return ImmutableList::fromArray(array_values($this->membersByKey));
     }
 
     /**
@@ -246,7 +246,7 @@ final readonly class ImmutableSet implements Value
      */
     public static function some(self $set, Closure $passes): bool
     {
-        return Lists::some($set->toList(), $passes);
+        return ImmutableList::some($set->toList(), $passes);
     }
 
     /**
@@ -259,7 +259,7 @@ final readonly class ImmutableSet implements Value
      */
     public static function every(self $set, Closure $passes): bool
     {
-        return Lists::every($set->toList(), $passes);
+        return ImmutableList::every($set->toList(), $passes);
     }
 
     /**
@@ -283,7 +283,7 @@ final readonly class ImmutableSet implements Value
      */
     public static function sum(self $set): int
     {
-        return Lists::sum($set->toList());
+        return ImmutableList::sum($set->toList());
     }
 
     /**
@@ -300,7 +300,7 @@ final readonly class ImmutableSet implements Value
     #[NoDiscard]
     public static function map(self $set, Closure $transform): Success|Failure
     {
-        return self::fromList(Lists::map($set->toList(), $transform));
+        return self::fromList(ImmutableList::map($set->toList(), $transform));
     }
 
     /**
@@ -316,7 +316,7 @@ final readonly class ImmutableSet implements Value
     public static function flatMap(self $set, Closure $transform): self
     {
         $held = [];
-        foreach ($set->toList() as $member) {
+        foreach ($set->toList()->items as $member) {
             $held += $transform($member)->membersByKey;
         }
 
@@ -339,34 +339,17 @@ final readonly class ImmutableSet implements Value
     {
         // Grouping the keys the members are held under, not the members, so that each group is
         // built from what is already keyed.
-        $groups = ImmutableMap::ofGroups(
-            array_keys($set->membersByKey),
+        $groups = ImmutableMap::fromListGroupedBy(
+            ImmutableList::fromArray(array_keys($set->membersByKey)),
             static fn (string $key): Value|UnitEnum|string|int => $keyOf($set->membersByKey[$key]),
         );
         if (! $groups instanceof Success) {
             return $groups;
         }
 
-        return Success::of(ImmutableMap::mapValues($groups->value, static fn (array $keys): self => self::holding(
-            array_combine($keys, array_map(static fn (string $key): Value|UnitEnum|string|int => $set->membersByKey[$key], $keys)),
+        return Success::of(ImmutableMap::mapValues($groups->value, static fn (ImmutableList $keys): self => self::holding(
+            array_combine($keys->items, array_map(static fn (string $key): Value|UnitEnum|string|int => $set->membersByKey[$key], $keys->items)),
         )));
-    }
-
-    /**
-     * A map from the key the function gives for each member to that member. Fails when two members
-     * give equal keys, or when Key::of() gives one of the keys no key of its own.
-     *
-     * @template U of Value|UnitEnum|string|int
-     * @template K of Value|UnitEnum|string|int
-     *
-     * @param  self<U>  $set
-     * @param  Closure(U): K  $keyOf
-     * @return Success<ImmutableMap<K, U>>|Failure<KeyError|ImmutableMapError>
-     */
-    #[NoDiscard]
-    public static function indexBy(self $set, Closure $keyOf): Success|Failure
-    {
-        return Lists::indexBy($set->toList(), $keyOf);
     }
 
     /**

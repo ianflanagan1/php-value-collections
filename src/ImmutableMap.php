@@ -60,14 +60,14 @@ final readonly class ImmutableMap implements Value
      * @template NewK of Value|UnitEnum|string|int
      * @template NewV
      *
-     * @param  list<ImmutableMapEntry<NewK, NewV>>  $entries
+     * @param  ImmutableList<ImmutableMapEntry<NewK, NewV>>  $entries
      * @return Success<self<NewK, NewV>>|Failure<KeyError|ImmutableMapError>
      */
     #[NoDiscard]
-    public static function fromEntries(array $entries): Success|Failure
+    public static function fromEntries(ImmutableList $entries): Success|Failure
     {
         $held = [];
-        foreach ($entries as $entry) {
+        foreach ($entries->items as $entry) {
             $key = Key::of($entry->key);
             if (! $key instanceof Success) {
                 return $key;
@@ -85,22 +85,23 @@ final readonly class ImmutableMap implements Value
 
     /**
      * A map from each key the function gives to the elements it gives it for, in their order.
-     * Fails when Key::of() gives one of those keys no key of its own. The groupBy() of each
-     * collection is built on it: only a map can be built from keys known to differ.
+     * Fails when Key::of() gives one of those keys no key of its own. It is the
+     * list's groupBy(), and here since a list that named the map would make the two name each
+     * other. A set's and a bag's are built on it.
      *
      * @template T
      * @template NewK of Value|UnitEnum|string|int
      *
-     * @param  list<T>  $elements
+     * @param  ImmutableList<T>  $list
      * @param  Closure(T): NewK  $keyOf
-     * @return Success<self<NewK, non-empty-list<T>>>|Failure<KeyError>
+     * @return Success<self<NewK, ImmutableList<T>>>|Failure<KeyError>
      */
     #[NoDiscard]
-    public static function ofGroups(array $elements, Closure $keyOf): Success|Failure
+    public static function fromListGroupedBy(ImmutableList $list, Closure $keyOf): Success|Failure
     {
         $keys = [];
         $groups = [];
-        foreach ($elements as $element) {
+        foreach ($list->items as $element) {
             $groupKey = $keyOf($element);
             $key = Key::of($groupKey);
             if (! $key instanceof Success) {
@@ -111,7 +112,31 @@ final readonly class ImmutableMap implements Value
             $groups[$key->value][] = $element;
         }
 
-        return Success::of(self::holding(array_combine(array_keys($keys), array_map(ImmutableMapEntry::of(...), $keys, $groups))));
+        return Success::of(self::holding(array_combine(array_keys($keys), array_map(
+            static fn (Value|UnitEnum|string|int $groupKey, array $group): ImmutableMapEntry => ImmutableMapEntry::of($groupKey, ImmutableList::fromArray($group)),
+            $keys,
+            $groups,
+        ))));
+    }
+
+    /**
+     * A map from the key the function gives for each element to that element. Fails when two
+     * elements give equal keys, or when Key::of() gives one of the keys no key of its own.
+     *
+     * @template T
+     * @template NewK of Value|UnitEnum|string|int
+     *
+     * @param  ImmutableList<T>  $list
+     * @param  Closure(T): NewK  $keyOf
+     * @return Success<self<NewK, T>>|Failure<KeyError|ImmutableMapError>
+     */
+    #[NoDiscard]
+    public static function fromListIndexedBy(ImmutableList $list, Closure $keyOf): Success|Failure
+    {
+        return self::fromEntries(ImmutableList::map(
+            $list,
+            static fn (mixed $element): ImmutableMapEntry => ImmutableMapEntry::of($keyOf($element), $element),
+        ));
     }
 
     /**
@@ -150,31 +175,31 @@ final readonly class ImmutableMap implements Value
     /**
      * The keys, in the order they were added.
      *
-     * @return list<K>
+     * @return ImmutableList<K>
      */
-    public function keys(): array
+    public function keys(): ImmutableList
     {
-        return array_map(static fn (ImmutableMapEntry $entry): Value|UnitEnum|string|int => $entry->key, $this->entries());
+        return ImmutableList::map($this->entries(), static fn (ImmutableMapEntry $entry): Value|UnitEnum|string|int => $entry->key);
     }
 
     /**
      * The values, in the order their keys were added.
      *
-     * @return list<V>
+     * @return ImmutableList<V>
      */
-    public function values(): array
+    public function values(): ImmutableList
     {
-        return array_map(static fn (ImmutableMapEntry $entry): mixed => $entry->value, $this->entries());
+        return ImmutableList::map($this->entries(), static fn (ImmutableMapEntry $entry): mixed => $entry->value);
     }
 
     /**
      * The entries, in the order their keys were added: what a loop over the map visits.
      *
-     * @return list<ImmutableMapEntry<K, V>>
+     * @return ImmutableList<ImmutableMapEntry<K, V>>
      */
-    public function entries(): array
+    public function entries(): ImmutableList
     {
-        return array_values($this->entriesByKey);
+        return ImmutableList::fromArray(array_values($this->entriesByKey));
     }
 
     /**
@@ -266,7 +291,7 @@ final readonly class ImmutableMap implements Value
      */
     public static function some(self $map, Closure $passes): bool
     {
-        return Lists::some($map->entries(), $passes);
+        return ImmutableList::some($map->entries(), $passes);
     }
 
     /**
@@ -280,7 +305,7 @@ final readonly class ImmutableMap implements Value
      */
     public static function every(self $map, Closure $passes): bool
     {
-        return Lists::every($map->entries(), $passes);
+        return ImmutableList::every($map->entries(), $passes);
     }
 
     /**

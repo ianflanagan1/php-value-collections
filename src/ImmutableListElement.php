@@ -7,7 +7,7 @@ namespace IanFlanagan\PhpValueCollections;
 use IanFlanagan\PhpResultType\Value;
 
 /**
- * An element of a list and its position, which counts from 0: what Lists::indexed() gives.
+ * An element of a list and its position, which counts from 0: what ImmutableList::indexed() gives.
  *
  * @template-covariant T
  */

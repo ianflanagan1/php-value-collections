@@ -7,7 +7,7 @@ namespace IanFlanagan\PhpValueCollections;
 use IanFlanagan\PhpResultType\ResultErrorInterface;
 
 /**
- * Why two lists make no list of pairs: what the Failure that Lists::zip() returns holds.
+ * Why two lists make no list of pairs: what the Failure that ImmutableList::zip() returns holds.
  */
 enum ImmutableListError implements ResultErrorInterface
 {

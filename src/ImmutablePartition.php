@@ -9,7 +9,7 @@ use IanFlanagan\PhpResultType\Value;
 /**
  * What a partition gives: a collection of what passed the test, and one of the rest.
  *
- * @template-covariant C of Value|array<array-key, mixed>
+ * @template-covariant C of Value
  */
 final readonly class ImmutablePartition implements Value
 {
@@ -18,21 +18,21 @@ final readonly class ImmutablePartition implements Value
      * @param  C  $rest
      */
     private function __construct(
-        public Value|array $passing,
-        public Value|array $rest,
+        public Value $passing,
+        public Value $rest,
     ) {
     }
 
     /**
      * The two together.
      *
-     * @template NewC of Value|array<array-key, mixed>
+     * @template NewC of Value
      *
      * @param  NewC  $passing
      * @param  NewC  $rest
      * @return self<NewC>
      */
-    public static function of(Value|array $passing, Value|array $rest): self
+    public static function of(Value $passing, Value $rest): self
     {
         return new self($passing, $rest);
     }
