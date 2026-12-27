@@ -11,6 +11,7 @@ use IanFlanagan\PhpResultType\Success;
 use IanFlanagan\PhpResultType\Value;
 use IanFlanagan\PhpValueCollections\ImmutableBag;
 use IanFlanagan\PhpValueCollections\ImmutableList;
+use IanFlanagan\PhpValueCollections\ImmutableMap;
 use IanFlanagan\PhpValueCollections\ImmutableSet;
 use IanFlanagan\PhpValueCollections\Tests\Fixtures\Appointment;
 use IanFlanagan\PhpValueCollections\Tests\Fixtures\Circle;
@@ -270,6 +271,17 @@ final class ImmutableSetTest extends TestCase
 
         $this->assertSame(3, $set->size());
         EqualityAssertion::assertEqual([Sku::of('B2'), Sku::of('A1'), Sku::of('C3')], $set->toList()->toArray());
+    }
+
+    public function test_a_set_from_the_keys_of_a_map_holds_each_in_the_order_they_were_added(): void
+    {
+        $map = $this->succeeded(ImmutableMap::fromListIndexedBy(ImmutableList::fromArray(['B2', 'A1']), static fn (string $text): Sku => Sku::of($text)));
+
+        $keys = ImmutableSet::fromKeys($map);
+
+        EqualityAssertion::assertEqual([Sku::of('B2'), Sku::of('A1')], $keys->toList()->toArray());
+        $this->assertTrue(ImmutableSet::has($keys, Sku::of('A1')));
+        EqualityAssertion::assertEqual(ImmutableSet::empty(), ImmutableSet::fromKeys(ImmutableMap::empty()));
     }
 
     public function test_a_set_from_the_empty_bag_is_the_empty_set(): void

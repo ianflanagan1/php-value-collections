@@ -92,6 +92,23 @@ final readonly class ImmutableSet implements Value
     }
 
     /**
+     * The set of a map's keys, in the order they were added. It can't fail as fromList() can: the
+     * map holds each under its key already.
+     *
+     * @template K of Value|UnitEnum|string|int
+     *
+     * @param  ImmutableMap<K, mixed>  $map
+     * @return self<K>
+     */
+    public static function fromKeys(ImmutableMap $map): self
+    {
+        return self::holding(array_map(
+            static fn (ImmutableMapEntry $entry): Value|UnitEnum|string|int => $entry->key,
+            $map->entriesByKey,
+        ));
+    }
+
+    /**
      * How many members the set holds.
      */
     public function size(): int
