@@ -43,29 +43,25 @@ final readonly class ImmutableBagTally implements Value
      * The tally's member, counted as many times as the tally and the other count together. The
      * other's member doesn't enter into it: a bag adds two tallies of equal members.
      *
-     * @template U of Value|UnitEnum|string|int
      *
-     * @param  self<U>  $tally
      * @param  self<Value|UnitEnum|string|int>  $other
-     * @return self<U>
+     * @return self<T>
      */
-    public static function plus(self $tally, self $other): self
+    public function plus(self $other): self
     {
-        return self::counting($tally->member, $tally->count + $other->count);
+        return self::counting($this->member, $this->count + $other->count);
     }
 
     /**
      * The member counted once less, or null for a member held once, since no tally counts
      * nothing.
      *
-     * @template U of Value|UnitEnum|string|int
      *
-     * @param  self<U>  $tally
-     * @return self<U>|null
+     * @return self<T>|null
      */
-    public static function oneFewer(self $tally): ?self
+    public function oneFewer(): ?self
     {
-        return $tally->count > 1 ? self::counting($tally->member, $tally->count - 1) : null;
+        return $this->count > 1 ? self::counting($this->member, $this->count - 1) : null;
     }
 
     /**

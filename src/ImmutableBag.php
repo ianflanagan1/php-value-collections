@@ -73,166 +73,10 @@ final readonly class ImmutableBag implements Value
             }
 
             $once = ImmutableBagTally::once($item);
-            $held[$key->value] = array_key_exists($key->value, $held) ? ImmutableBagTally::plus($held[$key->value], $once) : $once;
+            $held[$key->value] = array_key_exists($key->value, $held) ? $held[$key->value]->plus($once) : $once;
         }
 
         return Success::of(self::holding($held));
-    }
-
-    /**
-     * How many times the bag holds a member equal to the value: none when it holds no such
-     * member, as when the value has no key.
-     *
-     * @param  self<Value|UnitEnum|string|int>  $bag
-     * @return non-negative-int
-     */
-    public static function count(self $bag, Value|UnitEnum|string|int $member): int
-    {
-        $key = Key::of($member);
-        if (! $key instanceof Success || ! array_key_exists($key->value, $bag->talliesByKey)) {
-            return 0;
-        }
-
-        return $bag->talliesByKey[$key->value]->count;
-    }
-
-    /**
-     * The bag holding the member once more. A member the bag didn't hold comes after the others.
-     * Fails when Key::of() gives the member no key.
-     *
-     * @template Held of Value|UnitEnum|string|int
-     * @template Added of Value|UnitEnum|string|int
-     *
-     * @param  self<Held>  $bag
-     * @param  Added  $member
-     * @return Success<self<Held|Added>>|Failure<KeyError>
-     */
-    #[NoDiscard]
-    public static function with(self $bag, Value|UnitEnum|string|int $member): Success|Failure
-    {
-        $key = Key::of($member);
-        if (! $key instanceof Success) {
-            return $key;
-        }
-
-        $once = ImmutableBagTally::once($member);
-        $tally = array_key_exists($key->value, $bag->talliesByKey) ? ImmutableBagTally::plus($bag->talliesByKey[$key->value], $once) : $once;
-
-        return Success::of(self::holding(array_replace($bag->talliesByKey, [$key->value => $tally])));
-    }
-
-    /**
-     * The bag holding the member equal to the value once less, the rest as they were. A bag that
-     * holds no such member, as when the value has no key, is returned as it is.
-     *
-     * @template Held of Value|UnitEnum|string|int
-     *
-     * @param  self<Held>  $bag
-     * @return self<Held>
-     */
-    public static function without(self $bag, Value|UnitEnum|string|int $member): self
-    {
-        $key = Key::of($member);
-        if (! $key instanceof Success || ! array_key_exists($key->value, $bag->talliesByKey)) {
-            return $bag;
-        }
-
-        $fewer = ImmutableBagTally::oneFewer($bag->talliesByKey[$key->value]);
-        if ($fewer === null) {
-            return self::holding(array_diff_key($bag->talliesByKey, [$key->value => $member]));
-        }
-
-        return self::holding(array_replace($bag->talliesByKey, [$key->value => $fewer]));
-    }
-
-    /**
-     * The members of both bags, each as many times as the two hold it together: the first's
-     * members, and then those only the other holds, in its order.
-     *
-     * @template Held of Value|UnitEnum|string|int
-     * @template Added of Value|UnitEnum|string|int
-     *
-     * @param  self<Held>  $bag
-     * @param  self<Added>  $other
-     * @return self<Held|Added>
-     */
-    public static function plus(self $bag, self $other): self
-    {
-        $held = $bag->talliesByKey;
-        foreach ($other->talliesByKey as $key => $tally) {
-            $held[$key] = array_key_exists($key, $held) ? ImmutableBagTally::plus($held[$key], $tally) : $tally;
-        }
-
-        return self::holding($held);
-    }
-
-    /**
-     * The bag of the members that pass the test, in their order.
-     *
-     * @template U of Value|UnitEnum|string|int
-     *
-     * @param  self<U>  $bag
-     * @param  Closure(U): bool  $passes
-     * @return self<U>
-     */
-    public static function filter(self $bag, Closure $passes): self
-    {
-        return self::holding(array_filter($bag->talliesByKey, static fn (ImmutableBagTally $tally): bool => $passes($tally->member)));
-    }
-
-    /**
-     * Two bags: one of the members that pass the test, and one of the rest.
-     *
-     * @template U of Value|UnitEnum|string|int
-     *
-     * @param  self<U>  $bag
-     * @param  Closure(U): bool  $passes
-     * @return ImmutablePartition<self<U>>
-     */
-    public static function partition(self $bag, Closure $passes): ImmutablePartition
-    {
-        $passing = self::filter($bag, $passes);
-
-        return ImmutablePartition::of($passing, self::holding(array_diff_key($bag->talliesByKey, $passing->talliesByKey)));
-    }
-
-    /**
-     * Whether any member passes the test; none of an empty bag does.
-     *
-     * @template U of Value|UnitEnum|string|int
-     *
-     * @param  self<U>  $bag
-     * @param  Closure(U): bool  $passes
-     */
-    public static function some(self $bag, Closure $passes): bool
-    {
-        return ImmutableList::some($bag->toList(), $passes);
-    }
-
-    /**
-     * Whether every member passes the test, as it does in an empty bag.
-     *
-     * @template U of Value|UnitEnum|string|int
-     *
-     * @param  self<U>  $bag
-     * @param  Closure(U): bool  $passes
-     */
-    public static function every(self $bag, Closure $passes): bool
-    {
-        return ImmutableList::every($bag->toList(), $passes);
-    }
-
-    /**
-     * How many members pass the test, counting each as many times as it is held.
-     *
-     * @template U of Value|UnitEnum|string|int
-     *
-     * @param  self<U>  $bag
-     * @param  Closure(U): bool  $passes
-     */
-    public static function countWhere(self $bag, Closure $passes): int
-    {
-        return self::filter($bag, $passes)->size();
     }
 
     /**
@@ -249,38 +93,173 @@ final readonly class ImmutableBag implements Value
     }
 
     /**
+     * How many times the bag holds a member equal to the value: none when it holds no such
+     * member, as when the value has no key.
+     *
+     * @return non-negative-int
+     */
+    public function count(Value|UnitEnum|string|int $member): int
+    {
+        $key = Key::of($member);
+        if (! $key instanceof Success || ! array_key_exists($key->value, $this->talliesByKey)) {
+            return 0;
+        }
+
+        return $this->talliesByKey[$key->value]->count;
+    }
+
+    /**
+     * The bag holding the member once more. A member the bag didn't hold comes after the others.
+     * Fails when Key::of() gives the member no key.
+     *
+     * @template Added of Value|UnitEnum|string|int
+     *
+     * @param  Added  $member
+     * @return Success<self<T|Added>>|Failure<KeyError>
+     */
+    #[NoDiscard]
+    public function with(Value|UnitEnum|string|int $member): Success|Failure
+    {
+        $key = Key::of($member);
+        if (! $key instanceof Success) {
+            return $key;
+        }
+
+        $once = ImmutableBagTally::once($member);
+        $tally = array_key_exists($key->value, $this->talliesByKey) ? $this->talliesByKey[$key->value]->plus($once) : $once;
+
+        return Success::of(self::holding(array_replace($this->talliesByKey, [$key->value => $tally])));
+    }
+
+    /**
+     * The bag holding the member equal to the value once less, the rest as they were. A bag that
+     * holds no such member, as when the value has no key, is returned as it is.
+     *
+     *
+     * @return self<T>
+     */
+    public function without(Value|UnitEnum|string|int $member): self
+    {
+        $key = Key::of($member);
+        if (! $key instanceof Success || ! array_key_exists($key->value, $this->talliesByKey)) {
+            return $this;
+        }
+
+        $fewer = $this->talliesByKey[$key->value]->oneFewer();
+        if ($fewer === null) {
+            return self::holding(array_diff_key($this->talliesByKey, [$key->value => $member]));
+        }
+
+        return self::holding(array_replace($this->talliesByKey, [$key->value => $fewer]));
+    }
+
+    /**
+     * The members of both bags, each as many times as the two hold it together: the first's
+     * members, and then those only the other holds, in its order.
+     *
+     * @template Added of Value|UnitEnum|string|int
+     *
+     * @param  self<Added>  $other
+     * @return self<T|Added>
+     */
+    public function plus(self $other): self
+    {
+        $held = $this->talliesByKey;
+        foreach ($other->talliesByKey as $key => $tally) {
+            $held[$key] = array_key_exists($key, $held) ? $held[$key]->plus($tally) : $tally;
+        }
+
+        return self::holding($held);
+    }
+
+    /**
+     * The bag of the members that pass the test, in their order.
+     *
+     *
+     * @param  Closure(T): bool  $passes
+     * @return self<T>
+     */
+    public function filter(Closure $passes): self
+    {
+        return self::holding(array_filter($this->talliesByKey, static fn (ImmutableBagTally $tally): bool => $passes($tally->member)));
+    }
+
+    /**
+     * Two bags: one of the members that pass the test, and one of the rest.
+     *
+     *
+     * @param  Closure(T): bool  $passes
+     * @return ImmutablePartition<self<T>>
+     */
+    public function partition(Closure $passes): ImmutablePartition
+    {
+        $passing = $this->filter($passes);
+
+        return ImmutablePartition::of($passing, self::holding(array_diff_key($this->talliesByKey, $passing->talliesByKey)));
+    }
+
+    /**
+     * Whether any member passes the test; none of an empty bag does.
+     *
+     *
+     * @param  Closure(T): bool  $passes
+     */
+    public function some(Closure $passes): bool
+    {
+        return $this->toList()->some($passes);
+    }
+
+    /**
+     * Whether every member passes the test, as it does in an empty bag.
+     *
+     *
+     * @param  Closure(T): bool  $passes
+     */
+    public function every(Closure $passes): bool
+    {
+        return $this->toList()->every($passes);
+    }
+
+    /**
+     * How many members pass the test, counting each as many times as it is held.
+     *
+     *
+     * @param  Closure(T): bool  $passes
+     */
+    public function countWhere(Closure $passes): int
+    {
+        return $this->filter($passes)->size();
+    }
+
+    /**
      * The bag of what the function gives for each member, each as many times as members give it.
      * Fails when Key::of() gives a result no key.
      *
-     * @template U of Value|UnitEnum|string|int
      * @template Result of Value|UnitEnum|string|int
      *
-     * @param  self<U>  $bag
-     * @param  Closure(U): Result  $transform
+     * @param  Closure(T): Result  $transform
      * @return Success<self<Result>>|Failure<KeyError>
      */
     #[NoDiscard]
-    public static function map(self $bag, Closure $transform): Success|Failure
+    public function map(Closure $transform): Success|Failure
     {
-        return self::fromList(ImmutableList::map($bag->toList(), $transform));
+        return self::fromList($this->toList()->map($transform));
     }
 
     /**
      * The members of the bags the function gives, called once for each time the bag holds a member.
      *
-     * @template U of Value|UnitEnum|string|int
      * @template Result of Value|UnitEnum|string|int
      *
-     * @param  self<U>  $bag
-     * @param  Closure(U): self<Result>  $transform
+     * @param  Closure(T): self<Result>  $transform
      * @return self<Result>
      */
-    public static function flatMap(self $bag, Closure $transform): self
+    public function flatMap(Closure $transform): self
     {
         $held = [];
-        foreach ($bag->toList()->items as $item) {
+        foreach ($this->toList()->items as $item) {
             foreach ($transform($item)->talliesByKey as $key => $tally) {
-                $held[$key] = array_key_exists($key, $held) ? ImmutableBagTally::plus($held[$key], $tally) : $tally;
+                $held[$key] = array_key_exists($key, $held) ? $held[$key]->plus($tally) : $tally;
             }
         }
 
@@ -291,28 +270,26 @@ final readonly class ImmutableBag implements Value
      * A map from each key the function gives to the bag of the members it gives it for. Fails
      * when Key::of() gives one of those keys no key of its own.
      *
-     * @template U of Value|UnitEnum|string|int
      * @template K of Value|UnitEnum|string|int
      *
-     * @param  self<U>  $bag
-     * @param  Closure(U): K  $keyOf
-     * @return Success<ImmutableMap<K, self<U>>>|Failure<KeyError>
+     * @param  Closure(T): K  $keyOf
+     * @return Success<ImmutableMap<K, self<T>>>|Failure<KeyError>
      */
     #[NoDiscard]
-    public static function groupBy(self $bag, Closure $keyOf): Success|Failure
+    public function groupBy(Closure $keyOf): Success|Failure
     {
         // Grouping the keys the members are held under, not the members, so that each group is
         // built from what is already keyed.
         $groups = ImmutableMap::fromListGroupedBy(
-            ImmutableList::fromArray(array_keys($bag->talliesByKey)),
-            static fn (string $key): Value|UnitEnum|string|int => $keyOf($bag->talliesByKey[$key]->member),
+            ImmutableList::fromArray(array_keys($this->talliesByKey)),
+            fn (string $key): Value|UnitEnum|string|int => $keyOf($this->talliesByKey[$key]->member),
         );
         if (! $groups instanceof Success) {
             return $groups;
         }
 
-        return Success::of(ImmutableMap::mapValues($groups->value, static fn (ImmutableList $keys): self => self::holding(
-            array_combine($keys->items, array_map(static fn (string $key): ImmutableBagTally => $bag->talliesByKey[$key], $keys->items)),
+        return Success::of($groups->value->mapValues(fn (ImmutableList $keys): self => self::holding(
+            array_combine($keys->items, array_map(fn (string $key): ImmutableBagTally => $this->talliesByKey[$key], $keys->items)),
         )));
     }
 

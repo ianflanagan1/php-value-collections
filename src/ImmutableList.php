@@ -30,7 +30,7 @@ use UnitEnum;
 final readonly class ImmutableList implements Value
 {
     /**
-     * @param  list<T>  $items  The elements, in order. Loop over these.
+     * @param  list<T>  $items  The elements, in order: what a loop over the list visits.
      */
     private function __construct(public array $items)
     {
@@ -74,208 +74,6 @@ final readonly class ImmutableList implements Value
     }
 
     /**
-     * The element at the position, which counts from 0, or null when the list has no such
-     * position.
-     *
-     * @template U
-     *
-     * @param  self<U>  $list
-     * @return U|null
-     */
-    public static function at(self $list, int $position): mixed
-    {
-        return $list->items[$position] ?? null;
-    }
-
-    /**
-     * The list with the element after the others.
-     *
-     * @template Held
-     * @template Added
-     *
-     * @param  self<Held>  $list
-     * @param  Added  $element
-     * @return self<Held|Added>
-     */
-    public static function with(self $list, mixed $element): self
-    {
-        return self::fromArray([...$list->items, $element]);
-    }
-
-    /**
-     * The elements of the list, and then those of the other.
-     *
-     * @template Held
-     * @template Added
-     *
-     * @param  self<Held>  $list
-     * @param  self<Added>  $other
-     * @return self<Held|Added>
-     */
-    public static function concat(self $list, self $other): self
-    {
-        return self::fromArray([...$list->items, ...$other->items]);
-    }
-
-    /**
-     * The elements from last to first.
-     *
-     * @template U
-     *
-     * @param  self<U>  $list
-     * @return self<U>
-     */
-    public static function reverse(self $list): self
-    {
-        return self::fromArray(array_reverse($list->items));
-    }
-
-    /**
-     * The first elements, as many as the count: the whole list when it holds no more.
-     *
-     * @template U
-     *
-     * @param  self<U>  $list
-     * @param  non-negative-int  $count
-     * @return self<U>
-     */
-    public static function take(self $list, int $count): self
-    {
-        return self::fromArray(array_slice(array: $list->items, offset: 0, length: $count));
-    }
-
-    /**
-     * The last elements, as many as the count, in their order: the whole list when it holds no
-     * more.
-     *
-     * @template U
-     *
-     * @param  self<U>  $list
-     * @param  non-negative-int  $count
-     * @return self<U>
-     */
-    public static function takeLast(self $list, int $count): self
-    {
-        return self::reverse(self::take(self::reverse($list), $count));
-    }
-
-    /**
-     * The elements before the first that fails the test: the whole list when none does.
-     *
-     * @template U
-     *
-     * @param  self<U>  $list
-     * @param  Closure(U): bool  $passes
-     * @return self<U>
-     */
-    public static function takeWhile(self $list, Closure $passes): self
-    {
-        return self::take($list, self::countBeforeFailing($list, $passes));
-    }
-
-    /**
-     * The elements after the first ones, which are as many as the count: none when the list holds
-     * no more.
-     *
-     * @template U
-     *
-     * @param  self<U>  $list
-     * @param  non-negative-int  $count
-     * @return self<U>
-     */
-    public static function drop(self $list, int $count): self
-    {
-        return self::fromArray(array_slice($list->items, $count));
-    }
-
-    /**
-     * The elements before the last ones, which are as many as the count: none when the list holds
-     * no more.
-     *
-     * @template U
-     *
-     * @param  self<U>  $list
-     * @param  non-negative-int  $count
-     * @return self<U>
-     */
-    public static function dropLast(self $list, int $count): self
-    {
-        return self::reverse(self::drop(self::reverse($list), $count));
-    }
-
-    /**
-     * The first element that fails the test and all after it: none when every element passes.
-     *
-     * @template U
-     *
-     * @param  self<U>  $list
-     * @param  Closure(U): bool  $passes
-     * @return self<U>
-     */
-    public static function dropWhile(self $list, Closure $passes): self
-    {
-        return self::drop($list, self::countBeforeFailing($list, $passes));
-    }
-
-    /**
-     * The list of what the function gives for each element.
-     *
-     * @template U
-     * @template Result
-     *
-     * @param  self<U>  $list
-     * @param  Closure(U): Result  $transform
-     * @return self<Result>
-     */
-    public static function map(self $list, Closure $transform): self
-    {
-        return self::fromArray(array_map($transform, $list->items));
-    }
-
-    /**
-     * The list of what the function gives for each element, leaving out each null. A function that
-     * gives null for all but one variant of a sealed union gives a list of that variant, which
-     * filter() can't, since its result has the type of the list it took.
-     *
-     * @template U
-     * @template Result
-     *
-     * @param  self<U>  $list
-     * @param  Closure(U): (Result|null)  $transform
-     * @return self<Result>
-     */
-    public static function mapNotNull(self $list, Closure $transform): self
-    {
-        $made = [];
-        foreach ($list->items as $item) {
-            $result = $transform($item);
-            if ($result !== null) {
-                $made[] = $result;
-            }
-        }
-
-        return self::fromArray($made);
-    }
-
-    /**
-     * The lists the function gives for each element, joined.
-     *
-     * @template U
-     * @template Result
-     *
-     * @param  self<U>  $list
-     * @param  Closure(U): self<Result>  $transform
-     * @return self<Result>
-     */
-    public static function flatMap(self $list, Closure $transform): self
-    {
-        return self::fromArray(array_merge(...array_map(
-            static fn (mixed $element): array => $transform($element)->items,
-            $list->items,
-        )));
-    }
-
-    /**
      * The elements of each list, joined. A list that is itself an element of one stays whole.
      *
      * @template U
@@ -285,94 +83,7 @@ final readonly class ImmutableList implements Value
      */
     public static function flatten(self $lists): self
     {
-        return self::flatMap($lists, static fn (self $list): self => $list);
-    }
-
-    /**
-     * The list of the elements that pass the test.
-     *
-     * @template U
-     *
-     * @param  self<U>  $list
-     * @param  Closure(U): bool  $passes
-     * @return self<U>
-     */
-    public static function filter(self $list, Closure $passes): self
-    {
-        return self::fromArray(array_values(array_filter($list->items, $passes)));
-    }
-
-    /**
-     * Two lists: one of the elements that pass the test, and one of the rest.
-     *
-     * @template U
-     *
-     * @param  self<U>  $list
-     * @param  Closure(U): bool  $passes
-     * @return ImmutablePartition<self<U>>
-     */
-    public static function partition(self $list, Closure $passes): ImmutablePartition
-    {
-        $passing = array_filter($list->items, $passes);
-
-        return ImmutablePartition::of(
-            self::fromArray(array_values($passing)),
-            self::fromArray(array_values(array_diff_key($list->items, $passing))),
-        );
-    }
-
-    /**
-     * Whether any element passes the test; none of an empty list does.
-     *
-     * @template U
-     *
-     * @param  self<U>  $list
-     * @param  Closure(U): bool  $passes
-     */
-    public static function some(self $list, Closure $passes): bool
-    {
-        // array_any() passes the key too, which a function that takes more would read.
-        return array_any($list->items, static fn (mixed $element): bool => $passes($element));
-    }
-
-    /**
-     * Whether every element passes the test, as it does in an empty list.
-     *
-     * @template U
-     *
-     * @param  self<U>  $list
-     * @param  Closure(U): bool  $passes
-     */
-    public static function every(self $list, Closure $passes): bool
-    {
-        return array_all($list->items, static fn (mixed $element): bool => $passes($element));
-    }
-
-    /**
-     * The first element that passes the test, or null when none does.
-     *
-     * @template U
-     *
-     * @param  self<U>  $list
-     * @param  Closure(U): bool  $passes
-     * @return U|null
-     */
-    public static function find(self $list, Closure $passes): mixed
-    {
-        return array_find($list->items, static fn (mixed $element): bool => $passes($element));
-    }
-
-    /**
-     * How many elements pass the test.
-     *
-     * @template U
-     *
-     * @param  self<U>  $list
-     * @param  Closure(U): bool  $passes
-     */
-    public static function countWhere(self $list, Closure $passes): int
-    {
-        return count(array_filter($list->items, $passes));
+        return $lists->flatMap(static fn (self $list): self => $list);
     }
 
     /**
@@ -413,21 +124,270 @@ final readonly class ImmutableList implements Value
     }
 
     /**
+     * The element at the position, which counts from 0, or null when the list has no such
+     * position.
+     *
+     *
+     * @return T|null
+     */
+    public function at(int $position): mixed
+    {
+        return $this->items[$position] ?? null;
+    }
+
+    /**
+     * The list with the element after the others.
+     *
+     * @template Added
+     *
+     * @param  Added  $element
+     * @return self<T|Added>
+     */
+    public function with(mixed $element): self
+    {
+        return self::fromArray([...$this->items, $element]);
+    }
+
+    /**
+     * The elements of the list, and then those of the other.
+     *
+     * @template Added
+     *
+     * @param  self<Added>  $other
+     * @return self<T|Added>
+     */
+    public function concat(self $other): self
+    {
+        return self::fromArray([...$this->items, ...$other->items]);
+    }
+
+    /**
+     * The elements from last to first.
+     *
+     *
+     * @return self<T>
+     */
+    public function reverse(): self
+    {
+        return self::fromArray(array_reverse($this->items));
+    }
+
+    /**
+     * The first elements, as many as the count: the whole list when it holds no more.
+     *
+     *
+     * @param  non-negative-int  $count
+     * @return self<T>
+     */
+    public function take(int $count): self
+    {
+        return self::fromArray(array_slice(array: $this->items, offset: 0, length: $count));
+    }
+
+    /**
+     * The last elements, as many as the count, in their order: the whole list when it holds no
+     * more.
+     *
+     *
+     * @param  non-negative-int  $count
+     * @return self<T>
+     */
+    public function takeLast(int $count): self
+    {
+        return $this->reverse()->take($count)->reverse();
+    }
+
+    /**
+     * The elements before the first that fails the test: the whole list when none does.
+     *
+     *
+     * @param  Closure(T): bool  $passes
+     * @return self<T>
+     */
+    public function takeWhile(Closure $passes): self
+    {
+        return $this->take($this->countBeforeFailing($passes));
+    }
+
+    /**
+     * The elements after the first ones, which are as many as the count: none when the list holds
+     * no more.
+     *
+     *
+     * @param  non-negative-int  $count
+     * @return self<T>
+     */
+    public function drop(int $count): self
+    {
+        return self::fromArray(array_slice($this->items, $count));
+    }
+
+    /**
+     * The elements before the last ones, which are as many as the count: none when the list holds
+     * no more.
+     *
+     *
+     * @param  non-negative-int  $count
+     * @return self<T>
+     */
+    public function dropLast(int $count): self
+    {
+        return $this->reverse()->drop($count)->reverse();
+    }
+
+    /**
+     * The first element that fails the test and all after it: none when every element passes.
+     *
+     *
+     * @param  Closure(T): bool  $passes
+     * @return self<T>
+     */
+    public function dropWhile(Closure $passes): self
+    {
+        return $this->drop($this->countBeforeFailing($passes));
+    }
+
+    /**
+     * The list of what the function gives for each element.
+     *
+     * @template Result
+     *
+     * @param  Closure(T): Result  $transform
+     * @return self<Result>
+     */
+    public function map(Closure $transform): self
+    {
+        return self::fromArray(array_map($transform, $this->items));
+    }
+
+    /**
+     * The list of what the function gives for each element, leaving out each null. A function that
+     * gives null for all but one variant of a sealed union gives a list of that variant, which
+     * filter() can't, since its result has the type of the list it took.
+     *
+     * @template Result
+     *
+     * @param  Closure(T): (Result|null)  $transform
+     * @return self<Result>
+     */
+    public function mapNotNull(Closure $transform): self
+    {
+        $made = [];
+        foreach ($this->items as $item) {
+            $result = $transform($item);
+            if ($result !== null) {
+                $made[] = $result;
+            }
+        }
+
+        return self::fromArray($made);
+    }
+
+    /**
+     * The lists the function gives for each element, joined.
+     *
+     * @template Result
+     *
+     * @param  Closure(T): self<Result>  $transform
+     * @return self<Result>
+     */
+    public function flatMap(Closure $transform): self
+    {
+        return self::fromArray(array_merge(...array_map(
+            static fn (mixed $element): array => $transform($element)->items,
+            $this->items,
+        )));
+    }
+
+    /**
+     * The list of the elements that pass the test.
+     *
+     *
+     * @param  Closure(T): bool  $passes
+     * @return self<T>
+     */
+    public function filter(Closure $passes): self
+    {
+        return self::fromArray(array_values(array_filter($this->items, $passes)));
+    }
+
+    /**
+     * Two lists: one of the elements that pass the test, and one of the rest.
+     *
+     *
+     * @param  Closure(T): bool  $passes
+     * @return ImmutablePartition<self<T>>
+     */
+    public function partition(Closure $passes): ImmutablePartition
+    {
+        $passing = array_filter($this->items, $passes);
+
+        return ImmutablePartition::of(
+            self::fromArray(array_values($passing)),
+            self::fromArray(array_values(array_diff_key($this->items, $passing))),
+        );
+    }
+
+    /**
+     * Whether any element passes the test; none of an empty list does.
+     *
+     *
+     * @param  Closure(T): bool  $passes
+     */
+    public function some(Closure $passes): bool
+    {
+        // array_any() passes the key too, which a function that takes more would read.
+        return array_any($this->items, static fn (mixed $element): bool => $passes($element));
+    }
+
+    /**
+     * Whether every element passes the test, as it does in an empty list.
+     *
+     *
+     * @param  Closure(T): bool  $passes
+     */
+    public function every(Closure $passes): bool
+    {
+        return array_all($this->items, static fn (mixed $element): bool => $passes($element));
+    }
+
+    /**
+     * The first element that passes the test, or null when none does.
+     *
+     *
+     * @param  Closure(T): bool  $passes
+     * @return T|null
+     */
+    public function find(Closure $passes): mixed
+    {
+        return array_find($this->items, static fn (mixed $element): bool => $passes($element));
+    }
+
+    /**
+     * How many elements pass the test.
+     *
+     *
+     * @param  Closure(T): bool  $passes
+     */
+    public function countWhere(Closure $passes): int
+    {
+        return count(array_filter($this->items, $passes));
+    }
+
+    /**
      * The first element with each key the function gives, in their order. Fails when Key::of()
      * gives one of the keys no key of its own.
      *
-     * @template U
      * @template K of Value|UnitEnum|string|int
      *
-     * @param  self<U>  $list
-     * @param  Closure(U): K  $keyOf
-     * @return Success<self<U>>|Failure<KeyError>
+     * @param  Closure(T): K  $keyOf
+     * @return Success<self<T>>|Failure<KeyError>
      */
     #[NoDiscard]
-    public static function uniqueBy(self $list, Closure $keyOf): Success|Failure
+    public function uniqueBy(Closure $keyOf): Success|Failure
     {
         $held = [];
-        foreach ($list->items as $item) {
+        foreach ($this->items as $item) {
             $key = Key::of($keyOf($item));
             if (! $key instanceof Success) {
                 return $key;
@@ -443,30 +403,26 @@ final readonly class ImmutableList implements Value
      * The first element with the least key, in the order sortBy() gives, or null when the list is
      * empty.
      *
-     * @template U
      *
-     * @param  self<U>  $list
-     * @param  Closure(U): (int|string)  $keyOf
-     * @return U|null
+     * @param  Closure(T): (int|string)  $keyOf
+     * @return T|null
      */
-    public static function minBy(self $list, Closure $keyOf): mixed
+    public function minBy(Closure $keyOf): mixed
     {
-        return self::sortBy($list, $keyOf)->first();
+        return $this->sortBy($keyOf)->first();
     }
 
     /**
      * The first element with the greatest key, in the order sortBy() gives, or null when the list
      * is empty.
      *
-     * @template U
      *
-     * @param  self<U>  $list
-     * @param  Closure(U): (int|string)  $keyOf
-     * @return U|null
+     * @param  Closure(T): (int|string)  $keyOf
+     * @return T|null
      */
-    public static function maxBy(self $list, Closure $keyOf): mixed
+    public function maxBy(Closure $keyOf): mixed
     {
-        return self::sortByDescending($list, $keyOf)->first();
+        return $this->sortByDescending($keyOf)->first();
     }
 
     /**
@@ -474,109 +430,95 @@ final readonly class ImmutableList implements Value
      * order they had. Integers are in order of size and come before strings, which are in order of
      * their bytes.
      *
-     * @template U
      *
-     * @param  self<U>  $list
-     * @param  Closure(U): (int|string)  $keyOf
-     * @return self<U>
+     * @param  Closure(T): (int|string)  $keyOf
+     * @return self<T>
      */
-    public static function sortBy(self $list, Closure $keyOf): self
+    public function sortBy(Closure $keyOf): self
     {
-        return self::sorted($list, $keyOf, self::order(...));
+        return $this->sorted($keyOf, self::order(...));
     }
 
     /**
      * The elements in the reverse of the order sortBy() gives their keys, those with equal keys in
      * the order they had.
      *
-     * @template U
      *
-     * @param  self<U>  $list
-     * @param  Closure(U): (int|string)  $keyOf
-     * @return self<U>
+     * @param  Closure(T): (int|string)  $keyOf
+     * @return self<T>
      */
-    public static function sortByDescending(self $list, Closure $keyOf): self
+    public function sortByDescending(Closure $keyOf): self
     {
-        return self::sorted($list, $keyOf, static fn (int|string $a, int|string $b): int => self::order($b, $a));
+        return $this->sorted($keyOf, static fn (int|string $a, int|string $b): int => self::order($b, $a));
     }
 
     /**
      * Lists of the length, the last shorter where the elements run out.
      *
-     * @template U
      *
-     * @param  self<U>  $list
      * @param  positive-int  $length
-     * @return self<self<U>>
+     * @return self<self<T>>
      */
-    public static function chunk(self $list, int $length): self
+    public function chunk(int $length): self
     {
-        return self::fromArray(array_map(self::fromArray(...), array_chunk($list->items, $length)));
+        return self::fromArray(array_map(self::fromArray(...), array_chunk($this->items, $length)));
     }
 
     /**
      * Each element but the last, on the left of the next.
      *
-     * @template U
      *
-     * @param  self<U>  $list
-     * @return self<ImmutableListPair<U, U>>
+     * @return self<ImmutableListPair<T, T>>
      */
-    public static function pairs(self $list): self
+    public function pairs(): self
     {
-        return self::fromArray(array_map(ImmutableListPair::of(...), array_slice(array: $list->items, offset: 0, length: -1), array_slice(array: $list->items, offset: 1)));
+        return self::fromArray(array_map(ImmutableListPair::of(...), array_slice(array: $this->items, offset: 0, length: -1), array_slice(array: $this->items, offset: 1)));
     }
 
     /**
      * The elements of the two lists paired by position. Fails when one list is longer.
      *
-     * @template L
      * @template R
      *
-     * @param  self<L>  $left
      * @param  self<R>  $right
-     * @return Success<self<ImmutableListPair<L, R>>>|Failure<ImmutableListError>
+     * @return Success<self<ImmutableListPair<T, R>>>|Failure<ImmutableListError>
      */
     #[NoDiscard]
-    public static function zip(self $left, self $right): Success|Failure
+    public function zip(self $right): Success|Failure
     {
-        if ($left->size() !== $right->size()) {
+        if ($this->size() !== $right->size()) {
             return Failure::of(ImmutableListError::DifferentLengths);
         }
 
-        return Success::of(self::fromArray(array_map(ImmutableListPair::of(...), $left->items, $right->items)));
+        return Success::of(self::fromArray(array_map(ImmutableListPair::of(...), $this->items, $right->items)));
     }
 
     /**
      * Each element with its position.
      *
-     * @template U
      *
-     * @param  self<U>  $list
-     * @return self<ImmutableListElement<U>>
+     * @return self<ImmutableListElement<T>>
      */
-    public static function indexed(self $list): self
+    public function indexed(): self
     {
-        return self::fromArray(array_map(ImmutableListElement::of(...), array_keys($list->items), $list->items));
+        return self::fromArray(array_map(ImmutableListElement::of(...), array_keys($this->items), $this->items));
     }
 
     /**
      * The list of what the function makes of each element. Fails with the first failure the
      * function gives, and calls it for no element after that one.
      *
-     * @template U
      * @template Result of Value|UnitEnum|array<array-key, mixed>|string|int|float|bool|null
      * @template E of ResultErrorInterface
      *
-     * @param  self<U>  $list
-     * @param  Closure(U): (Success<Result>|Failure<E>)  $transform
+     * @param  Closure(T): (Success<Result>|Failure<E>)  $transform
      * @return Success<self<Result>>|Failure<E>
      */
     #[NoDiscard]
-    public static function mapOrFail(self $list, Closure $transform): Success|Failure
+    public function mapOrFail(Closure $transform): Success|Failure
     {
         $made = [];
-        foreach ($list->items as $item) {
+        foreach ($this->items as $item) {
             $result = $transform($item);
             if (! $result instanceof Success) {
                 return $result;
@@ -592,37 +534,33 @@ final readonly class ImmutableList implements Value
      * What is built from the seed by applying the function to what is built so far and each element
      * in turn: the seed itself for an empty list.
      *
-     * @template U
      * @template Built
      *
-     * @param  self<U>  $list
      * @param  Built  $seed
-     * @param  Closure(Built, U): Built  $step
+     * @param  Closure(Built, T): Built  $step
      * @return Built
      */
-    public static function fold(self $list, mixed $seed, Closure $step): mixed
+    public function fold(mixed $seed, Closure $step): mixed
     {
-        return array_reduce($list->items, $step, $seed);
+        return array_reduce($this->items, $step, $seed);
     }
 
     /**
      * What fold() builds, by a function that can fail. Fails with the first failure the function
      * gives, and calls it for no element after that one.
      *
-     * @template U
      * @template Built of Value|UnitEnum|array<array-key, mixed>|string|int|float|bool|null
      * @template E of ResultErrorInterface
      *
-     * @param  self<U>  $list
      * @param  Built  $seed
-     * @param  Closure(Built, U): (Success<Built>|Failure<E>)  $step
+     * @param  Closure(Built, T): (Success<Built>|Failure<E>)  $step
      * @return Success<Built>|Failure<E>
      */
     #[NoDiscard]
-    public static function foldOrFail(self $list, Value|UnitEnum|array|string|int|float|bool|null $seed, Closure $step): Success|Failure
+    public function foldOrFail(Value|UnitEnum|array|string|int|float|bool|null $seed, Closure $step): Success|Failure
     {
         $built = Success::of($seed);
-        foreach ($list->items as $item) {
+        foreach ($this->items as $item) {
             $built = $step($built->value, $item);
             if (! $built instanceof Success) {
                 return $built;
@@ -636,19 +574,17 @@ final readonly class ImmutableList implements Value
      * The seed, and then what fold() has built after each element, such as an account's balance
      * after each payment. It holds one more element than the list.
      *
-     * @template U
      * @template Built
      *
-     * @param  self<U>  $list
      * @param  Built  $seed
-     * @param  Closure(Built, U): Built  $step
+     * @param  Closure(Built, T): Built  $step
      * @return self<Built>
      */
-    public static function runningFold(self $list, mixed $seed, Closure $step): self
+    public function runningFold(mixed $seed, Closure $step): self
     {
         $built = $seed;
         $steps = [$seed];
-        foreach ($list->items as $item) {
+        foreach ($this->items as $item) {
             $built = $step($built, $item);
             $steps[] = $built;
         }
@@ -693,39 +629,6 @@ final readonly class ImmutableList implements Value
     }
 
     /**
-     * How many elements come before the first that fails the test: all of them when none does.
-     *
-     * @template U
-     *
-     * @param  self<U>  $list
-     * @param  Closure(U): bool  $passes
-     * @return non-negative-int
-     */
-    private static function countBeforeFailing(self $list, Closure $passes): int
-    {
-        return array_find_key($list->items, static fn (mixed $element): bool => ! $passes($element)) ?? count($list->items);
-    }
-
-    /**
-     * The elements in the order the comparison gives their keys.
-     *
-     * @template U
-     *
-     * @param  self<U>  $list
-     * @param  Closure(U): (int|string)  $keyOf
-     * @param  Closure(int|string, int|string): int  $compare
-     * @return self<U>
-     */
-    private static function sorted(self $list, Closure $keyOf, Closure $compare): self
-    {
-        $keys = array_map($keyOf, $list->items);
-        $positions = array_keys($list->items);
-        usort($positions, static fn (int $a, int $b): int => $compare($keys[$a], $keys[$b]));
-
-        return self::fromArray(array_map(static fn (int $position): mixed => $list->items[$position], $positions));
-    }
-
-    /**
      * Below 0, 0 or above 0, as $a comes before $b, with it or after it. <=> alone compares two
      * strings of digits as numbers, and finds "10" and "1e1" the same.
      */
@@ -736,5 +639,34 @@ final readonly class ImmutableList implements Value
         }
 
         return [is_string($a), $a] <=> [is_string($b), $b];
+    }
+
+    /**
+     * How many elements come before the first that fails the test: all of them when none does.
+     *
+     *
+     * @param  Closure(T): bool  $passes
+     * @return non-negative-int
+     */
+    private function countBeforeFailing(Closure $passes): int
+    {
+        return array_find_key($this->items, static fn (mixed $element): bool => ! $passes($element)) ?? count($this->items);
+    }
+
+    /**
+     * The elements in the order the comparison gives their keys.
+     *
+     *
+     * @param  Closure(T): (int|string)  $keyOf
+     * @param  Closure(int|string, int|string): int  $compare
+     * @return self<T>
+     */
+    private function sorted(Closure $keyOf, Closure $compare): self
+    {
+        $keys = array_map($keyOf, $this->items);
+        $positions = array_keys($this->items);
+        usort($positions, static fn (int $a, int $b): int => $compare($keys[$a], $keys[$b]));
+
+        return self::fromArray(array_map(fn (int $position): mixed => $this->items[$position], $positions));
     }
 }

@@ -45,45 +45,45 @@ final class ImmutableListTest extends TestCase
     {
         $list = $this->list(['a', 'b']);
 
-        $this->assertSame('a', ImmutableList::at(list: $list, position: 0));
-        $this->assertSame('b', ImmutableList::at(list: $list, position: 1));
-        $this->assertNull(ImmutableList::at(list: $list, position: 2));
-        $this->assertNull(ImmutableList::at(list: $list, position: -1));
+        $this->assertSame('a', $list->at(position: 0));
+        $this->assertSame('b', $list->at(position: 1));
+        $this->assertNull($list->at(position: 2));
+        $this->assertNull($list->at(position: -1));
     }
 
     public function test_a_list_with_an_element_holds_it_last_and_leaves_the_list_as_it_was(): void
     {
         $list = $this->list([1, 2]);
 
-        $this->assertSame([1, 2, 3], ImmutableList::with(list: $list, element: 3)->items);
+        $this->assertSame([1, 2, 3], $list->with(element: 3)->items);
         $this->assertSame([1, 2], $list->items);
     }
 
     public function test_two_lists_concatenated_hold_the_elements_of_the_first_and_then_of_the_second(): void
     {
-        $this->assertSame([2, 1, 3, 2], ImmutableList::concat($this->list([2, 1]), $this->list([3, 2]))->items);
+        $this->assertSame([2, 1, 3, 2], $this->list([2, 1])->concat($this->list([3, 2]))->items);
     }
 
     public function test_a_list_mapped_holds_each_result_in_order(): void
     {
-        $this->assertSame(['n2', 'n1', 'n2'], ImmutableList::map($this->list([2, 1, 2]), static fn (int $n): string => 'n' . $n)->items);
+        $this->assertSame(['n2', 'n1', 'n2'], $this->list([2, 1, 2])->map(static fn (int $n): string => 'n' . $n)->items);
     }
 
     public function test_a_list_flat_mapped_joins_the_lists_its_elements_give(): void
     {
-        $this->assertSame([1, 10, 2, 20], ImmutableList::flatMap($this->list([1, 2]), fn (int $n): ImmutableList => $this->list([$n, $n * 10]))->items);
-        $this->assertSame([], ImmutableList::flatMap(list: $this->list(items: []), transform: fn (int $n): ImmutableList => $this->list([$n]))->items);
+        $this->assertSame([1, 10, 2, 20], $this->list([1, 2])->flatMap(fn (int $n): ImmutableList => $this->list([$n, $n * 10]))->items);
+        $this->assertSame([], $this->list(items: [])->flatMap(transform: fn (int $n): ImmutableList => $this->list([$n]))->items);
     }
 
     public function test_a_list_filtered_is_a_list_of_the_elements_that_pass(): void
     {
-        $this->assertSame([5, 4], ImmutableList::filter($this->list([5, 1, 4]), static fn (int $n): bool => $n > 1)->items);
-        $this->assertSame([4], ImmutableList::filter($this->list([1, 4]), static fn (int $n): bool => $n > 1)->items);
+        $this->assertSame([5, 4], $this->list([5, 1, 4])->filter(static fn (int $n): bool => $n > 1)->items);
+        $this->assertSame([4], $this->list([1, 4])->filter(static fn (int $n): bool => $n > 1)->items);
     }
 
     public function test_a_list_partitioned_gives_the_elements_that_pass_and_the_rest_each_a_list(): void
     {
-        $partition = ImmutableList::partition($this->list([1, 5, 2, 4]), static fn (int $n): bool => $n > 2);
+        $partition = $this->list([1, 5, 2, 4])->partition(static fn (int $n): bool => $n > 2);
 
         $this->assertSame([5, 4], $partition->passing->items);
         $this->assertSame([1, 2], $partition->rest->items);
@@ -91,30 +91,30 @@ final class ImmutableListTest extends TestCase
 
     public function test_some_or_every_element_passes(): void
     {
-        $this->assertTrue(ImmutableList::some($this->list([1, 5]), static fn (int $n): bool => $n > 4));
-        $this->assertFalse(ImmutableList::some($this->list([1, 5]), static fn (int $n): bool => $n > 5));
-        $this->assertFalse(ImmutableList::some(list: $this->list(items: []), passes: static fn (): bool => true));
-        $this->assertTrue(ImmutableList::every($this->list([1, 5]), static fn (int $n): bool => $n > 0));
-        $this->assertFalse(ImmutableList::every($this->list([1, 5]), static fn (int $n): bool => $n > 1));
-        $this->assertTrue(ImmutableList::every(list: $this->list(items: []), passes: static fn (): bool => false));
+        $this->assertTrue($this->list([1, 5])->some(static fn (int $n): bool => $n > 4));
+        $this->assertFalse($this->list([1, 5])->some(static fn (int $n): bool => $n > 5));
+        $this->assertFalse($this->list(items: [])->some(passes: static fn (): bool => true));
+        $this->assertTrue($this->list([1, 5])->every(static fn (int $n): bool => $n > 0));
+        $this->assertFalse($this->list([1, 5])->every(static fn (int $n): bool => $n > 1));
+        $this->assertTrue($this->list(items: [])->every(passes: static fn (): bool => false));
     }
 
     public function test_the_first_element_that_passes_is_found(): void
     {
-        $this->assertSame(5, ImmutableList::find($this->list([1, 5, 7]), static fn (int $n): bool => $n > 4));
-        $this->assertNull(ImmutableList::find($this->list([1]), static fn (int $n): bool => $n > 4));
+        $this->assertSame(5, $this->list([1, 5, 7])->find(static fn (int $n): bool => $n > 4));
+        $this->assertNull($this->list([1])->find(static fn (int $n): bool => $n > 4));
     }
 
     public function test_an_operation_passes_a_function_the_element_and_nothing_else(): void
     {
-        $this->assertTrue(ImmutableList::some($this->list(['a']), $this->hasText(...)));
-        $this->assertTrue(ImmutableList::every($this->list(['a']), $this->hasText(...)));
-        $this->assertSame('a', ImmutableList::find($this->list(['', 'a']), $this->hasText(...)));
+        $this->assertTrue($this->list(['a'])->some($this->hasText(...)));
+        $this->assertTrue($this->list(['a'])->every($this->hasText(...)));
+        $this->assertSame('a', $this->list(['', 'a'])->find($this->hasText(...)));
     }
 
     public function test_the_elements_that_pass_are_counted(): void
     {
-        $this->assertSame(2, ImmutableList::countWhere($this->list([1, 2, 3]), static fn (int $n): bool => $n > 1));
+        $this->assertSame(2, $this->list([1, 2, 3])->countWhere(static fn (int $n): bool => $n > 1));
     }
 
     public function test_the_sum_of_a_list_is_the_total_of_its_elements(): void
@@ -146,69 +146,69 @@ final class ImmutableListTest extends TestCase
 
     public function test_a_list_unique_by_a_key_keeps_the_first_element_with_each(): void
     {
-        $this->assertSame(['b1', 'a1'], $this->succeeded(ImmutableList::uniqueBy($this->list(['b1', 'a1', 'b2']), static fn (string $text): Sku => Sku::of($text[0])))->items);
+        $this->assertSame(['b1', 'a1'], $this->succeeded($this->list(['b1', 'a1', 'b2'])->uniqueBy(static fn (string $text): Sku => Sku::of($text[0])))->items);
         EqualityAssertion::assertEqual(
             Failure::of(KeyError::NotANumber),
-            ImmutableList::uniqueBy($this->list([1]), static fn (int $n): Reading => Reading::of(NAN)),
+            $this->list([1])->uniqueBy(static fn (int $n): Reading => Reading::of(NAN)),
         );
     }
 
     public function test_the_element_with_the_least_or_greatest_key_is_the_first_of_equals(): void
     {
         $length = static fn (string $text): int => strlen($text);
-        $none = ImmutableList::filter($this->list(['a']), static fn (string $text): bool => $text === '');
+        $none = $this->list(['a'])->filter(static fn (string $text): bool => $text === '');
 
-        $this->assertSame('a', ImmutableList::minBy($this->list(['ccc', 'a', 'b', 'ddd']), $length));
-        $this->assertSame('ccc', ImmutableList::maxBy($this->list(['a', 'ccc', 'b', 'ddd']), $length));
-        $this->assertNull(ImmutableList::minBy($none, $length));
-        $this->assertNull(ImmutableList::maxBy($none, $length));
+        $this->assertSame('a', $this->list(['ccc', 'a', 'b', 'ddd'])->minBy($length));
+        $this->assertSame('ccc', $this->list(['a', 'ccc', 'b', 'ddd'])->maxBy($length));
+        $this->assertNull($none->minBy($length));
+        $this->assertNull($none->maxBy($length));
     }
 
     public function test_a_list_sorted_is_in_order_of_the_key_with_equals_in_the_order_they_had(): void
     {
-        $this->assertSame(['b', 'a', 'cc', 'ddd'], ImmutableList::sortBy($this->list(['ddd', 'b', 'cc', 'a']), static fn (string $text): int => strlen($text))->items);
+        $this->assertSame(['b', 'a', 'cc', 'ddd'], $this->list(['ddd', 'b', 'cc', 'a'])->sortBy(static fn (string $text): int => strlen($text))->items);
     }
 
     public function test_keys_that_are_strings_are_ordered_by_their_bytes_even_when_they_read_as_numbers(): void
     {
-        $this->assertSame(['10', '1e1', '9'], ImmutableList::sortBy($this->list(['9', '1e1', '10']), static fn (string $text): string => $text)->items);
-        $this->assertSame('10', ImmutableList::minBy($this->list(['9', '10']), static fn (string $text): string => $text));
+        $this->assertSame(['10', '1e1', '9'], $this->list(['9', '1e1', '10'])->sortBy(static fn (string $text): string => $text)->items);
+        $this->assertSame('10', $this->list(['9', '10'])->minBy(static fn (string $text): string => $text));
     }
 
     public function test_keys_that_are_integers_come_before_keys_that_are_strings(): void
     {
-        $this->assertSame([5, 10, '1', 'a'], ImmutableList::sortBy($this->list(['a', 10, '1', 5]), static fn (int|string $key): int|string => $key)->items);
+        $this->assertSame([5, 10, '1', 'a'], $this->list(['a', 10, '1', 5])->sortBy(static fn (int|string $key): int|string => $key)->items);
     }
 
     public function test_a_list_chunked_is_lists_of_the_length_the_last_shorter(): void
     {
-        EqualityAssertion::assertEqual($this->list([$this->list([1, 2]), $this->list([3])]), ImmutableList::chunk(list: $this->list([1, 2, 3]), length: 2));
-        EqualityAssertion::assertEqual(ImmutableList::empty(), ImmutableList::chunk(list: $this->list(items: []), length: 2));
+        EqualityAssertion::assertEqual($this->list([$this->list([1, 2]), $this->list([3])]), $this->list([1, 2, 3])->chunk(length: 2));
+        EqualityAssertion::assertEqual(ImmutableList::empty(), $this->list(items: [])->chunk(length: 2));
     }
 
     public function test_the_pairs_of_a_list_are_each_element_with_the_next(): void
     {
-        EqualityAssertion::assertEqual($this->list([ImmutableListPair::of(left: 1, right: 2), ImmutableListPair::of(left: 2, right: 3)]), ImmutableList::pairs($this->list([1, 2, 3])));
-        EqualityAssertion::assertEqual(ImmutableList::empty(), ImmutableList::pairs($this->list([1])));
-        EqualityAssertion::assertEqual(ImmutableList::empty(), ImmutableList::pairs($this->list(items: [])));
+        EqualityAssertion::assertEqual($this->list([ImmutableListPair::of(left: 1, right: 2), ImmutableListPair::of(left: 2, right: 3)]), $this->list([1, 2, 3])->pairs());
+        EqualityAssertion::assertEqual(ImmutableList::empty(), $this->list([1])->pairs());
+        EqualityAssertion::assertEqual(ImmutableList::empty(), $this->list(items: [])->pairs());
     }
 
     public function test_two_lists_zipped_pair_their_elements_by_position(): void
     {
         EqualityAssertion::assertEqual(
             Success::of($this->list([ImmutableListPair::of(left: 1, right: 'a'), ImmutableListPair::of(left: 2, right: 'b')])),
-            ImmutableList::zip($this->list([1, 2]), $this->list(['a', 'b'])),
+            $this->list([1, 2])->zip($this->list(['a', 'b'])),
         );
-        EqualityAssertion::assertEqual(Success::of($this->list(items: [])), ImmutableList::zip($this->list(items: []), $this->list(items: [])));
-        EqualityAssertion::assertEqual(Failure::of(ImmutableListError::DifferentLengths), ImmutableList::zip($this->list([1, 2]), $this->list(['a'])));
-        EqualityAssertion::assertEqual(Failure::of(ImmutableListError::DifferentLengths), ImmutableList::zip($this->list([1]), $this->list(['a', 'b'])));
+        EqualityAssertion::assertEqual(Success::of($this->list(items: [])), $this->list(items: [])->zip($this->list(items: [])));
+        EqualityAssertion::assertEqual(Failure::of(ImmutableListError::DifferentLengths), $this->list([1, 2])->zip($this->list(['a'])));
+        EqualityAssertion::assertEqual(Failure::of(ImmutableListError::DifferentLengths), $this->list([1])->zip($this->list(['a', 'b'])));
     }
 
     public function test_a_list_indexed_by_position_gives_each_element_with_its_position(): void
     {
         EqualityAssertion::assertEqual(
             $this->list([ImmutableListElement::of(position: 0, element: 'a'), ImmutableListElement::of(position: 1, element: 'b')]),
-            ImmutableList::indexed($this->list(['a', 'b'])),
+            $this->list(['a', 'b'])->indexed(),
         );
     }
 
@@ -220,15 +220,15 @@ final class ImmutableListTest extends TestCase
             default => Failure::of(KeyError::NotAValue),
         };
 
-        EqualityAssertion::assertEqual(Success::of($this->list(['n1', 'n2'])), ImmutableList::mapOrFail($this->list([1, 2]), $under));
-        EqualityAssertion::assertEqual(Failure::of(KeyError::NotANumber), ImmutableList::mapOrFail($this->list([1, 11, 21]), $under));
-        EqualityAssertion::assertEqual(Failure::of(KeyError::NotAValue), ImmutableList::mapOrFail($this->list([21, 11]), $under));
+        EqualityAssertion::assertEqual(Success::of($this->list(['n1', 'n2'])), $this->list([1, 2])->mapOrFail($under));
+        EqualityAssertion::assertEqual(Failure::of(KeyError::NotANumber), $this->list([1, 11, 21])->mapOrFail($under));
+        EqualityAssertion::assertEqual(Failure::of(KeyError::NotAValue), $this->list([21, 11])->mapOrFail($under));
     }
 
     public function test_a_fold_applies_the_function_to_what_is_built_so_far_and_each_element_in_order(): void
     {
-        $this->assertSame('-123', ImmutableList::fold($this->list([1, 2, 3]), '-', static fn (string $built, int $n): string => $built . $n));
-        $this->assertSame('-', ImmutableList::fold(list: $this->list(items: []), seed: '-', step: static fn (string $built, int $n): string => $built . $n));
+        $this->assertSame('-123', $this->list([1, 2, 3])->fold('-', static fn (string $built, int $n): string => $built . $n));
+        $this->assertSame('-', $this->list(items: [])->fold(seed: '-', step: static fn (string $built, int $n): string => $built . $n));
     }
 
     public function test_a_list_is_empty_when_it_holds_no_element(): void
@@ -242,7 +242,7 @@ final class ImmutableListTest extends TestCase
         $this->assertSame('a', $this->list(['a', 'b', 'c'])->first());
         $this->assertSame('c', $this->list(['a', 'b', 'c'])->last());
 
-        $none = ImmutableList::filter($this->list(['a']), static fn (string $text): bool => $text === '');
+        $none = $this->list(['a'])->filter(static fn (string $text): bool => $text === '');
         $this->assertNull($none->first());
         $this->assertNull($none->last());
     }
@@ -255,50 +255,50 @@ final class ImmutableListTest extends TestCase
 
     public function test_a_list_reversed_holds_its_elements_from_last_to_first(): void
     {
-        $this->assertSame([3, 1, 2], ImmutableList::reverse($this->list([2, 1, 3]))->items);
-        $this->assertSame([], ImmutableList::reverse($this->list(items: []))->items);
+        $this->assertSame([3, 1, 2], $this->list([2, 1, 3])->reverse()->items);
+        $this->assertSame([], $this->list(items: [])->reverse()->items);
     }
 
     public function test_taking_elements_from_either_end_gives_as_many_as_there_are_up_to_the_count(): void
     {
         $list = $this->list([1, 2, 3]);
 
-        $this->assertSame([1, 2], ImmutableList::take(list: $list, count: 2)->items);
-        $this->assertSame([], ImmutableList::take(list: $list, count: 0)->items);
-        $this->assertSame([1, 2, 3], ImmutableList::take(list: $list, count: 4)->items);
-        $this->assertSame([2, 3], ImmutableList::takeLast(list: $list, count: 2)->items);
-        $this->assertSame([], ImmutableList::takeLast(list: $list, count: 0)->items);
-        $this->assertSame([1, 2, 3], ImmutableList::takeLast(list: $list, count: 4)->items);
+        $this->assertSame([1, 2], $list->take(count: 2)->items);
+        $this->assertSame([], $list->take(count: 0)->items);
+        $this->assertSame([1, 2, 3], $list->take(count: 4)->items);
+        $this->assertSame([2, 3], $list->takeLast(count: 2)->items);
+        $this->assertSame([], $list->takeLast(count: 0)->items);
+        $this->assertSame([1, 2, 3], $list->takeLast(count: 4)->items);
     }
 
     public function test_dropping_elements_from_either_end_leaves_the_rest(): void
     {
         $list = $this->list([1, 2, 3]);
 
-        $this->assertSame([3], ImmutableList::drop(list: $list, count: 2)->items);
-        $this->assertSame([1, 2, 3], ImmutableList::drop(list: $list, count: 0)->items);
-        $this->assertSame([], ImmutableList::drop(list: $list, count: 4)->items);
-        $this->assertSame([1], ImmutableList::dropLast(list: $list, count: 2)->items);
-        $this->assertSame([1, 2, 3], ImmutableList::dropLast(list: $list, count: 0)->items);
-        $this->assertSame([], ImmutableList::dropLast(list: $list, count: 4)->items);
+        $this->assertSame([3], $list->drop(count: 2)->items);
+        $this->assertSame([1, 2, 3], $list->drop(count: 0)->items);
+        $this->assertSame([], $list->drop(count: 4)->items);
+        $this->assertSame([1], $list->dropLast(count: 2)->items);
+        $this->assertSame([1, 2, 3], $list->dropLast(count: 0)->items);
+        $this->assertSame([], $list->dropLast(count: 4)->items);
     }
 
     public function test_taking_or_dropping_while_elements_pass_splits_the_list_at_the_first_that_does_not(): void
     {
         $small = static fn (int $n): bool => $n < 3;
 
-        $this->assertSame([1, 2], ImmutableList::takeWhile($this->list([1, 2, 3, 1]), $small)->items);
-        $this->assertSame([3, 1], ImmutableList::dropWhile($this->list([1, 2, 3, 1]), $small)->items);
-        $this->assertSame([], ImmutableList::takeWhile($this->list([3, 1]), $small)->items);
-        $this->assertSame([3, 1], ImmutableList::dropWhile($this->list([3, 1]), $small)->items);
-        $this->assertSame([1, 2], ImmutableList::takeWhile($this->list([1, 2]), $small)->items);
-        $this->assertSame([], ImmutableList::dropWhile($this->list([1, 2]), $small)->items);
+        $this->assertSame([1, 2], $this->list([1, 2, 3, 1])->takeWhile($small)->items);
+        $this->assertSame([3, 1], $this->list([1, 2, 3, 1])->dropWhile($small)->items);
+        $this->assertSame([], $this->list([3, 1])->takeWhile($small)->items);
+        $this->assertSame([3, 1], $this->list([3, 1])->dropWhile($small)->items);
+        $this->assertSame([1, 2], $this->list([1, 2])->takeWhile($small)->items);
+        $this->assertSame([], $this->list([1, 2])->dropWhile($small)->items);
     }
 
     public function test_taking_or_dropping_passes_the_function_the_element_and_nothing_else(): void
     {
-        $this->assertSame(['a'], ImmutableList::takeWhile($this->list(['a', '']), $this->hasText(...))->items);
-        $this->assertSame([''], ImmutableList::dropWhile($this->list(['a', '']), $this->hasText(...))->items);
+        $this->assertSame(['a'], $this->list(['a', ''])->takeWhile($this->hasText(...))->items);
+        $this->assertSame([''], $this->list(['a', ''])->dropWhile($this->hasText(...))->items);
     }
 
     public function test_a_list_of_lists_flattened_joins_them_one_level_deep(): void
@@ -314,7 +314,7 @@ final class ImmutableListTest extends TestCase
     {
         $this->assertSame(
             [0, false, ''],
-            ImmutableList::mapNotNull($this->list(['zero', 'none', 'no', 'empty']), static fn (string $text): int|bool|string|null => match ($text) {
+            $this->list(['zero', 'none', 'no', 'empty'])->mapNotNull(static fn (string $text): int|bool|string|null => match ($text) {
                 'zero' => 0,
                 'no' => false,
                 'empty' => '',
@@ -327,14 +327,14 @@ final class ImmutableListTest extends TestCase
     {
         $shapes = $this->list([Circle::of(size: 1), Square::of(size: 2), Circle::of(size: 3)]);
 
-        $circles = ImmutableList::mapNotNull($shapes, static fn (Shape $shape): ?Circle => $shape instanceof Circle ? $shape : null);
+        $circles = $shapes->mapNotNull(static fn (Shape $shape): ?Circle => $shape instanceof Circle ? $shape : null);
 
         $this->assertSame([1, 3], $this->sizesOfCircles($circles)->items);
     }
 
     public function test_a_list_sorted_descending_has_the_greatest_key_first_and_equals_in_the_order_they_had(): void
     {
-        $this->assertSame(['ddd', 'cc', 'b', 'a'], ImmutableList::sortByDescending($this->list(['b', 'cc', 'a', 'ddd']), static fn (string $text): int => strlen($text))->items);
+        $this->assertSame(['ddd', 'cc', 'b', 'a'], $this->list(['b', 'cc', 'a', 'ddd'])->sortByDescending(static fn (string $text): int => strlen($text))->items);
     }
 
     public function test_strings_joined_have_the_separator_between_each_two(): void
@@ -348,8 +348,8 @@ final class ImmutableListTest extends TestCase
     {
         $add = static fn (int $total, int $n): int => $total + $n;
 
-        $this->assertSame([10, 11, 13, 16], ImmutableList::runningFold(list: $this->list([1, 2, 3]), seed: 10, step: $add)->items);
-        $this->assertSame([10], ImmutableList::runningFold(list: $this->list(items: []), seed: 10, step: $add)->items);
+        $this->assertSame([10, 11, 13, 16], $this->list([1, 2, 3])->runningFold(seed: 10, step: $add)->items);
+        $this->assertSame([10], $this->list(items: [])->runningFold(seed: 10, step: $add)->items);
     }
 
     public function test_a_fold_by_a_function_that_can_fail_is_what_is_built_or_the_first_failure(): void
@@ -360,10 +360,10 @@ final class ImmutableListTest extends TestCase
             default => Failure::of(KeyError::NotAValue),
         };
 
-        EqualityAssertion::assertEqual(Success::of('-12'), ImmutableList::foldOrFail($this->list([1, 2]), '-', $add));
-        EqualityAssertion::assertEqual(Success::of('-'), ImmutableList::foldOrFail($this->list(items: []), '-', $add));
-        EqualityAssertion::assertEqual(Failure::of(KeyError::NotANumber), ImmutableList::foldOrFail($this->list([1, 11, 21]), '-', $add));
-        EqualityAssertion::assertEqual(Failure::of(KeyError::NotAValue), ImmutableList::foldOrFail($this->list([21, 11]), '-', $add));
+        EqualityAssertion::assertEqual(Success::of('-12'), $this->list([1, 2])->foldOrFail('-', $add));
+        EqualityAssertion::assertEqual(Success::of('-'), $this->list(items: [])->foldOrFail('-', $add));
+        EqualityAssertion::assertEqual(Failure::of(KeyError::NotANumber), $this->list([1, 11, 21])->foldOrFail('-', $add));
+        EqualityAssertion::assertEqual(Failure::of(KeyError::NotAValue), $this->list([21, 11])->foldOrFail('-', $add));
     }
 
     /**
@@ -385,7 +385,7 @@ final class ImmutableListTest extends TestCase
      */
     private function sizesOfCircles(ImmutableList $circles): ImmutableList
     {
-        return ImmutableList::map($circles, static fn (Circle $circle): int => $circle->size);
+        return $circles->map(static fn (Circle $circle): int => $circle->size);
     }
 
     private function hasText(string $text, int ...$more): bool

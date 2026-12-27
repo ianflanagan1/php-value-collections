@@ -134,8 +134,7 @@ final readonly class ImmutableMap implements Value
     #[NoDiscard]
     public static function fromListIndexedBy(ImmutableList $list, Closure $keyOf): Success|Failure
     {
-        return self::fromEntries(ImmutableList::map(
-            $list,
+        return self::fromEntries($list->map(
             static fn (mixed $element): ImmutableMapEntry => ImmutableMapEntry::of($keyOf($element), $element),
         ));
     }
@@ -144,25 +143,22 @@ final readonly class ImmutableMap implements Value
      * Whether the map holds a key equal to the value. A value with no key of its own equals no
      * key of the map, so the map doesn't have it.
      *
-     * @param  self<Value|UnitEnum|string|int, mixed>  $map
      */
-    public static function has(self $map, Value|UnitEnum|string|int $key): bool
+    public function has(Value|UnitEnum|string|int $key): bool
     {
-        return self::entry($map, $key) !== null;
+        return $this->entry($key) !== null;
     }
 
     /**
      * The value under the key equal to the one given, or null when the map holds no such key.
      * Where a value may itself be null, has() tells the two apart.
      *
-     * @template HeldV
      *
-     * @param  self<Value|UnitEnum|string|int, HeldV>  $map
-     * @return HeldV|null
+     * @return V|null
      */
-    public static function get(self $map, Value|UnitEnum|string|int $key): mixed
+    public function get(Value|UnitEnum|string|int $key): mixed
     {
-        return self::entry($map, $key)?->value;
+        return $this->entry($key)?->value;
     }
 
     /**
@@ -170,25 +166,22 @@ final readonly class ImmutableMap implements Value
      * the one held, in the key's place; a new key comes after the others. Fails when Key::of()
      * gives the key no key of its own.
      *
-     * @template HeldK of Value|UnitEnum|string|int
-     * @template HeldV
      * @template NewK of Value|UnitEnum|string|int
      * @template NewV
      *
-     * @param  self<HeldK, HeldV>  $map
      * @param  NewK  $key
      * @param  NewV  $value
-     * @return Success<self<HeldK|NewK, HeldV|NewV>>|Failure<KeyError>
+     * @return Success<self<K|NewK, V|NewV>>|Failure<KeyError>
      */
     #[NoDiscard]
-    public static function with(self $map, Value|UnitEnum|string|int $key, mixed $value): Success|Failure
+    public function with(Value|UnitEnum|string|int $key, mixed $value): Success|Failure
     {
         $keyOfKey = Key::of($key);
         if (! $keyOfKey instanceof Success) {
             return $keyOfKey;
         }
 
-        return Success::of(self::holding(array_replace($map->entriesByKey, [$keyOfKey->value => ImmutableMapEntry::of($key, $value)])));
+        return Success::of(self::holding(array_replace($this->entriesByKey, [$keyOfKey->value => ImmutableMapEntry::of($key, $value)])));
     }
 
     /**
@@ -196,41 +189,35 @@ final readonly class ImmutableMap implements Value
      * both hold, the other's value replaces the map's, in the key's place. It can't fail as with()
      * can, since the other holds each key under its own already.
      *
-     * @template HeldK of Value|UnitEnum|string|int
-     * @template HeldV
      * @template NewK of Value|UnitEnum|string|int
      * @template NewV
      *
-     * @param  self<HeldK, HeldV>  $map
      * @param  self<NewK, NewV>  $other
-     * @return self<HeldK|NewK, HeldV|NewV>
+     * @return self<K|NewK, V|NewV>
      */
-    public static function withAll(self $map, self $other): self
+    public function withAll(self $other): self
     {
-        return self::holding(array_replace($map->entriesByKey, $other->entriesByKey));
+        return self::holding(array_replace($this->entriesByKey, $other->entriesByKey));
     }
 
     /**
      * The entries of both maps, with what the function gives for the map's value and the other's
      * under a key both hold: the map's keys, and then those only the other holds, in its order.
      *
-     * @template HeldK of Value|UnitEnum|string|int
-     * @template HeldV
      * @template NewK of Value|UnitEnum|string|int
      * @template NewV
      * @template Combined
      *
-     * @param  self<HeldK, HeldV>  $map
      * @param  self<NewK, NewV>  $other
-     * @param  Closure(HeldV, NewV): Combined  $combine
-     * @return self<HeldK|NewK, HeldV|NewV|Combined>
+     * @param  Closure(V, NewV): Combined  $combine
+     * @return self<K|NewK, V|NewV|Combined>
      */
-    public static function merge(self $map, self $other, Closure $combine): self
+    public function merge(self $other, Closure $combine): self
     {
-        $held = $map->entriesByKey;
+        $held = $this->entriesByKey;
         foreach ($other->entriesByKey as $key => $entry) {
-            $held[$key] = array_key_exists($key, $map->entriesByKey)
-                ? ImmutableMapEntry::of($map->entriesByKey[$key]->key, $combine($map->entriesByKey[$key]->value, $entry->value))
+            $held[$key] = array_key_exists($key, $this->entriesByKey)
+                ? ImmutableMapEntry::of($this->entriesByKey[$key]->key, $combine($this->entriesByKey[$key]->value, $entry->value))
                 : $entry;
         }
 
@@ -241,112 +228,91 @@ final readonly class ImmutableMap implements Value
      * The map without the key equal to the value, the rest in their order. A map that holds no
      * such key, as when the value has no key of its own, is returned as it is.
      *
-     * @template HeldK of Value|UnitEnum|string|int
-     * @template HeldV
      *
-     * @param  self<HeldK, HeldV>  $map
-     * @return self<HeldK, HeldV>
+     * @return self<K, V>
      */
-    public static function without(self $map, Value|UnitEnum|string|int $key): self
+    public function without(Value|UnitEnum|string|int $key): self
     {
         $keyOfKey = Key::of($key);
         if (! $keyOfKey instanceof Success) {
-            return $map;
+            return $this;
         }
 
-        return self::holding(array_diff_key($map->entriesByKey, [$keyOfKey->value => $key]));
+        return self::holding(array_diff_key($this->entriesByKey, [$keyOfKey->value => $key]));
     }
 
     /**
      * The map of the entries that pass the test, in their order.
      *
-     * @template HeldK of Value|UnitEnum|string|int
-     * @template HeldV
      *
-     * @param  self<HeldK, HeldV>  $map
-     * @param  Closure(ImmutableMapEntry<HeldK, HeldV>): bool  $passes
-     * @return self<HeldK, HeldV>
+     * @param  Closure(ImmutableMapEntry<K, V>): bool  $passes
+     * @return self<K, V>
      */
-    public static function filter(self $map, Closure $passes): self
+    public function filter(Closure $passes): self
     {
-        return self::holding(array_filter($map->entriesByKey, $passes));
+        return self::holding(array_filter($this->entriesByKey, $passes));
     }
 
     /**
      * Two maps: one of the entries that pass the test, and one of the rest.
      *
-     * @template HeldK of Value|UnitEnum|string|int
-     * @template HeldV
      *
-     * @param  self<HeldK, HeldV>  $map
-     * @param  Closure(ImmutableMapEntry<HeldK, HeldV>): bool  $passes
-     * @return ImmutablePartition<self<HeldK, HeldV>>
+     * @param  Closure(ImmutableMapEntry<K, V>): bool  $passes
+     * @return ImmutablePartition<self<K, V>>
      */
-    public static function partition(self $map, Closure $passes): ImmutablePartition
+    public function partition(Closure $passes): ImmutablePartition
     {
-        $passing = self::filter($map, $passes);
+        $passing = $this->filter($passes);
 
-        return ImmutablePartition::of($passing, self::holding(array_diff_key($map->entriesByKey, $passing->entriesByKey)));
+        return ImmutablePartition::of($passing, self::holding(array_diff_key($this->entriesByKey, $passing->entriesByKey)));
     }
 
     /**
      * Whether any entry passes the test; none of an empty map does.
      *
-     * @template HeldK of Value|UnitEnum|string|int
-     * @template HeldV
      *
-     * @param  self<HeldK, HeldV>  $map
-     * @param  Closure(ImmutableMapEntry<HeldK, HeldV>): bool  $passes
+     * @param  Closure(ImmutableMapEntry<K, V>): bool  $passes
      */
-    public static function some(self $map, Closure $passes): bool
+    public function some(Closure $passes): bool
     {
-        return ImmutableList::some($map->entries(), $passes);
+        return $this->entries()->some($passes);
     }
 
     /**
      * Whether every entry passes the test, as it does in an empty map.
      *
-     * @template HeldK of Value|UnitEnum|string|int
-     * @template HeldV
      *
-     * @param  self<HeldK, HeldV>  $map
-     * @param  Closure(ImmutableMapEntry<HeldK, HeldV>): bool  $passes
+     * @param  Closure(ImmutableMapEntry<K, V>): bool  $passes
      */
-    public static function every(self $map, Closure $passes): bool
+    public function every(Closure $passes): bool
     {
-        return ImmutableList::every($map->entries(), $passes);
+        return $this->entries()->every($passes);
     }
 
     /**
      * How many entries pass the test.
      *
-     * @template HeldK of Value|UnitEnum|string|int
-     * @template HeldV
      *
-     * @param  self<HeldK, HeldV>  $map
-     * @param  Closure(ImmutableMapEntry<HeldK, HeldV>): bool  $passes
+     * @param  Closure(ImmutableMapEntry<K, V>): bool  $passes
      */
-    public static function countWhere(self $map, Closure $passes): int
+    public function countWhere(Closure $passes): int
     {
-        return self::filter($map, $passes)->size();
+        return $this->filter($passes)->size();
     }
 
     /**
      * The map with the same keys, and under each what the function gives for its value.
      *
-     * @template HeldK of Value|UnitEnum|string|int
-     * @template HeldV
      * @template Result
      *
-     * @param  self<HeldK, HeldV>  $map
-     * @param  Closure(HeldV): Result  $transform
-     * @return self<HeldK, Result>
+     * @param  Closure(V): Result  $transform
+     * @return self<K, Result>
      */
-    public static function mapValues(self $map, Closure $transform): self
+    public function mapValues(Closure $transform): self
     {
         return self::holding(array_map(
             static fn (ImmutableMapEntry $entry): ImmutableMapEntry => ImmutableMapEntry::of($entry->key, $transform($entry->value)),
-            $map->entriesByKey,
+            $this->entriesByKey,
         ));
     }
 
@@ -354,20 +320,17 @@ final readonly class ImmutableMap implements Value
      * The map with the same keys, and under each what the function makes of its value. Fails with
      * the first failure the function gives, and calls it for no value after that one.
      *
-     * @template HeldK of Value|UnitEnum|string|int
-     * @template HeldV
      * @template Result of Value|UnitEnum|array<array-key, mixed>|string|int|float|bool|null
      * @template E of ResultErrorInterface
      *
-     * @param  self<HeldK, HeldV>  $map
-     * @param  Closure(HeldV): (Success<Result>|Failure<E>)  $transform
-     * @return Success<self<HeldK, Result>>|Failure<E>
+     * @param  Closure(V): (Success<Result>|Failure<E>)  $transform
+     * @return Success<self<K, Result>>|Failure<E>
      */
     #[NoDiscard]
-    public static function mapValuesOrFail(self $map, Closure $transform): Success|Failure
+    public function mapValuesOrFail(Closure $transform): Success|Failure
     {
         $made = [];
-        foreach ($map->entriesByKey as $key => $entry) {
+        foreach ($this->entriesByKey as $key => $entry) {
             $result = $transform($entry->value);
             if (! $result instanceof Success) {
                 return $result;
@@ -402,7 +365,7 @@ final readonly class ImmutableMap implements Value
      */
     public function keys(): ImmutableList
     {
-        return ImmutableList::map($this->entries(), static fn (ImmutableMapEntry $entry): Value|UnitEnum|string|int => $entry->key);
+        return $this->entries()->map(static fn (ImmutableMapEntry $entry): Value|UnitEnum|string|int => $entry->key);
     }
 
     /**
@@ -412,7 +375,7 @@ final readonly class ImmutableMap implements Value
      */
     public function values(): ImmutableList
     {
-        return ImmutableList::map($this->entries(), static fn (ImmutableMapEntry $entry): mixed => $entry->value);
+        return $this->entries()->map(static fn (ImmutableMapEntry $entry): mixed => $entry->value);
     }
 
     /**
@@ -423,25 +386,6 @@ final readonly class ImmutableMap implements Value
     public function entries(): ImmutableList
     {
         return ImmutableList::fromArray(array_values($this->entriesByKey));
-    }
-
-    /**
-     * The entry whose key equals the value, or null when the map holds none.
-     *
-     * @template HeldK of Value|UnitEnum|string|int
-     * @template HeldV
-     *
-     * @param  self<HeldK, HeldV>  $map
-     * @return ImmutableMapEntry<HeldK, HeldV>|null
-     */
-    private static function entry(self $map, Value|UnitEnum|string|int $key): ?ImmutableMapEntry
-    {
-        $keyOfKey = Key::of($key);
-        if (! $keyOfKey instanceof Success) {
-            return null;
-        }
-
-        return $map->entriesByKey[$keyOfKey->value] ?? null;
     }
 
     /**
@@ -468,5 +412,21 @@ final readonly class ImmutableMap implements Value
     private static function holding(array $entriesByKey): self
     {
         return new self($entriesByKey);
+    }
+
+    /**
+     * The entry whose key equals the value, or null when the map holds none.
+     *
+     *
+     * @return ImmutableMapEntry<K, V>|null
+     */
+    private function entry(Value|UnitEnum|string|int $key): ?ImmutableMapEntry
+    {
+        $keyOfKey = Key::of($key);
+        if (! $keyOfKey instanceof Success) {
+            return null;
+        }
+
+        return $this->entriesByKey[$keyOfKey->value] ?? null;
     }
 }
