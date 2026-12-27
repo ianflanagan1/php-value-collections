@@ -7,8 +7,7 @@ namespace IanFlanagan\PhpValueCollections\Tests\Core;
 use DateTimeImmutable;
 use IanFlanagan\PhpResultObject\Core\Failure;
 use IanFlanagan\PhpResultObject\Core\ResultErrorInterface;
-use IanFlanagan\PhpResultObject\Core\Results;
-use IanFlanagan\PhpResultObject\Core\ResultUnion;
+use IanFlanagan\PhpResultObject\Core\Success;
 use IanFlanagan\PhpResultObject\Core\Value;
 use IanFlanagan\PhpValueCollections\Core\Bag;
 use IanFlanagan\PhpValueCollections\Core\Set;
@@ -347,12 +346,12 @@ final class SetTest extends TestCase
      *
      * @template T of Value|UnitEnum|array<array-key, mixed>|string|int|float|bool|null
      *
-     * @param  ResultUnion<T, ResultErrorInterface>  $result
+     * @param  Success<T>|Failure<ResultErrorInterface>  $result
      * @return T
      */
-    private function succeeded(ResultUnion $result): Value|UnitEnum|array|string|int|float|bool|null
+    private function succeeded(Success|Failure $result): Value|UnitEnum|array|string|int|float|bool|null
     {
-        if (! Results::isSuccess($result)) {
+        if (! $result instanceof Success) {
             $this->fail('Expected a success.');
         }
 

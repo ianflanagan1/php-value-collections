@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace IanFlanagan\PhpValueCollections\Core;
 
 use IanFlanagan\PhpResultObject\Core\Failure;
-use IanFlanagan\PhpResultObject\Core\Results;
-use IanFlanagan\PhpResultObject\Core\ResultUnion;
 use IanFlanagan\PhpResultObject\Core\Success;
 use IanFlanagan\PhpResultObject\Core\Value;
 use IanFlanagan\PhpValueEquality\Core\Key;
@@ -62,15 +60,15 @@ final readonly class Map implements Value
      * @template NewV
      *
      * @param  list<Entry<NewK, NewV>>  $entries
-     * @return ResultUnion<self<NewK, NewV>, KeyError|MapError>
+     * @return Success<self<NewK, NewV>>|Failure<KeyError|MapError>
      */
     #[NoDiscard]
-    public static function fromEntries(array $entries): ResultUnion
+    public static function fromEntries(array $entries): Success|Failure
     {
         $held = [];
         foreach ($entries as $entry) {
             $key = Key::of($entry->key);
-            if (! Results::isSuccess($key)) {
+            if (! $key instanceof Success) {
                 return $key;
             }
 
@@ -152,13 +150,13 @@ final readonly class Map implements Value
      *
      * @param  NewK  $key
      * @param  NewV  $value
-     * @return ResultUnion<self<K|NewK, V|NewV>, KeyError>
+     * @return Success<self<K|NewK, V|NewV>>|Failure<KeyError>
      */
     #[NoDiscard]
-    public function with(Value|UnitEnum|string|int $key, mixed $value): ResultUnion
+    public function with(Value|UnitEnum|string|int $key, mixed $value): Success|Failure
     {
         $keyOfKey = Key::of($key);
-        if (! Results::isSuccess($keyOfKey)) {
+        if (! $keyOfKey instanceof Success) {
             return $keyOfKey;
         }
 
@@ -174,7 +172,7 @@ final readonly class Map implements Value
     public function without(Value|UnitEnum|string|int $key): self
     {
         $keyOfKey = Key::of($key);
-        if (! Results::isSuccess($keyOfKey)) {
+        if (! $keyOfKey instanceof Success) {
             return $this;
         }
 
@@ -189,7 +187,7 @@ final readonly class Map implements Value
     private function entry(Value|UnitEnum|string|int $key): ?Entry
     {
         $keyOfKey = Key::of($key);
-        if (! Results::isSuccess($keyOfKey)) {
+        if (! $keyOfKey instanceof Success) {
             return null;
         }
 

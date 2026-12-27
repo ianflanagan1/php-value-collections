@@ -10,20 +10,20 @@ An array is only ever a list (`list<T>`). The three other collections are `Set`,
 use IanFlanagan\PhpValueCollections\Core\Bag;
 use IanFlanagan\PhpValueCollections\Core\Entry;
 use IanFlanagan\PhpValueCollections\Core\Map;
-use IanFlanagan\PhpResultObject\Core\Results;
+use IanFlanagan\PhpResultObject\Core\Success;
 use IanFlanagan\PhpValueCollections\Core\Set;
 
-$result = Set::fromList([$orderIdA, $orderIdB]);      // ResultUnion<Set<OrderId>, KeyError>
-if (! Results::isSuccess($result)) {
+$result = Set::fromList([$orderIdA, $orderIdB]);      // Success<Set<OrderId>>|Failure<KeyError>
+if (! $result instanceof Success) {
     // a member has no key: $result->error is a KeyError
 }
 $paid = $result->value;
 $paid->has($orderIdB);                                // true for an equal ID, whichever instance
-$all = $paid->with($orderIdC);                        // ResultUnion<Set<OrderId>, KeyError>
+$all = $paid->with($orderIdC);                        // Success<Set<OrderId>>|Failure<KeyError>
 
-$prices = Map::fromEntries([Entry::of($skuA, $price)]); // ResultUnion<Map<Sku, Money>, KeyError|MapError>
+$prices = Map::fromEntries([Entry::of($skuA, $price)]); // Success<Map<Sku, Money>>|Failure<KeyError|MapError>
 
-$sold = Bag::fromList([$skuA, $skuB, $skuA]);         // ResultUnion<Bag<Sku>, KeyError>
+$sold = Bag::fromList([$skuA, $skuB, $skuA]);         // Success<Bag<Sku>>|Failure<KeyError>
 ```
 
 - **Found by equality.** A set or a bag finds a member, and a map a key, that `Equality::equal()` finds equal to the one asked for, never by which instance it is. A map keeps its keys' types: `'42'` and `42` are two keys.

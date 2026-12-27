@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace IanFlanagan\PhpValueCollections\Core;
 
-use IanFlanagan\PhpResultObject\Core\Results;
-use IanFlanagan\PhpResultObject\Core\ResultUnion;
+use IanFlanagan\PhpResultObject\Core\Failure;
 use IanFlanagan\PhpResultObject\Core\Success;
 use IanFlanagan\PhpResultObject\Core\Value;
 use IanFlanagan\PhpValueEquality\Core\Key;
@@ -60,15 +59,15 @@ final readonly class Bag implements Value
      * @template U of Value|UnitEnum|string|int
      *
      * @param  list<U>  $members
-     * @return ResultUnion<self<U>, KeyError>
+     * @return Success<self<U>>|Failure<KeyError>
      */
     #[NoDiscard]
-    public static function fromList(array $members): ResultUnion
+    public static function fromList(array $members): Success|Failure
     {
         $held = [];
         foreach ($members as $member) {
             $key = Key::of($member);
-            if (! Results::isSuccess($key)) {
+            if (! $key instanceof Success) {
                 return $key;
             }
 
@@ -96,7 +95,7 @@ final readonly class Bag implements Value
     public function count(Value|UnitEnum|string|int $member): int
     {
         $key = Key::of($member);
-        if (! Results::isSuccess($key) || ! array_key_exists($key->value, $this->talliesByKey)) {
+        if (! $key instanceof Success || ! array_key_exists($key->value, $this->talliesByKey)) {
             return 0;
         }
 
@@ -124,13 +123,13 @@ final readonly class Bag implements Value
      * @template U of Value|UnitEnum|string|int
      *
      * @param  U  $member
-     * @return ResultUnion<self<T|U>, KeyError>
+     * @return Success<self<T|U>>|Failure<KeyError>
      */
     #[NoDiscard]
-    public function with(Value|UnitEnum|string|int $member): ResultUnion
+    public function with(Value|UnitEnum|string|int $member): Success|Failure
     {
         $key = Key::of($member);
-        if (! Results::isSuccess($key)) {
+        if (! $key instanceof Success) {
             return $key;
         }
 
@@ -149,7 +148,7 @@ final readonly class Bag implements Value
     public function without(Value|UnitEnum|string|int $member): self
     {
         $key = Key::of($member);
-        if (! Results::isSuccess($key) || ! array_key_exists($key->value, $this->talliesByKey)) {
+        if (! $key instanceof Success || ! array_key_exists($key->value, $this->talliesByKey)) {
             return $this;
         }
 
