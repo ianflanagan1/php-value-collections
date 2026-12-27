@@ -43,7 +43,7 @@ A member of a set or a bag, and a key of a map, is a value object, an enum case,
 
 | | Built by | Views, on the instance | Lookups, static | Changed copies, static |
 |---|---|---|---|---|
-| `ImmutableList<T>` | `empty()`; `fromArray($items)` | `size()`, `toArray()` | `at($list, $position)`, null past either end | `with($list, $element)`, `concat($list, $other)` |
+| `ImmutableList<T>` | `empty()`; `fromArray($items)`; `generate($count, $make)`, what the function gives for each position from 0 | `size()`, `isEmpty()`, `first()` and `last()`, null for an empty list; `toArray()` | `at($list, $position)`, null past either end | `with($list, $element)`, `concat($list, $other)` |
 | `ImmutableSet<T>` | `empty()`; `fromList($list)`, which keeps the first of equal elements; `fromBag($bag)`, each of a bag's members once; `fromKeys($map)`, a map's keys | `size()`, `toList()` | `has($set, $member)` | `with($set, $member)`, `without($set, $member)`, `union($set, $other)`, `intersection($set, $other)`, `difference($set, $other)` |
 | `ImmutableMap<K, V>` | `empty()`; `fromEntries($entries)`, which returns a `Failure` holding `ImmutableMapError::DuplicateKey` for two entries with equal keys; `fromListIndexedBy($list, $keyOf)`, which fails in the same way; `fromListGroupedBy($list, $keyOf)`, a map from each key to the list of its elements | `size()`, `keys()`, `values()`, `entries()` | `has($map, $key)`, `get($map, $key)` | `with($map, $key, $value)`, which replaces the value under a key it holds; `without($map, $key)` |
 | `ImmutableBag<T>` | `empty()`; `fromList($list)` | `size()`, which counts a member as many times as it is held; `toList()` | `count($bag, $member)` | `with($bag, $member)`, one more; `without($bag, $member)`, one fewer; `plus($bag, $other)` |
@@ -73,13 +73,31 @@ Each is on the class of the collection it takes. A map's functions take an `Immu
 | `map`, `flatMap`, `sum` | yes | yes | yes | |
 | `groupBy` | `ImmutableMap::fromListGroupedBy()` | yes | yes | |
 | `mapValues` | | | | yes |
-| `find`, `minBy`, `maxBy`, `uniqueBy`, `sortBy`, `chunk`, `pairs`, `zip`, `indexed`, `mapOrFail`, `fold` | yes | | | |
+| `find`, `minBy`, `maxBy`, `uniqueBy`, `sortBy`, `sortByDescending`, `reverse` | yes | | | |
+| `take`, `takeLast`, `takeWhile`, `drop`, `dropLast`, `dropWhile`, `chunk`, `pairs`, `zip`, `indexed` | yes | | | |
+| `mapNotNull`, `mapOrFail`, `flatten`, `join`, `fold`, `foldOrFail`, `runningFold` | yes | | | |
 
 - **An operation whose result depends on order takes only a list.** Call `toList()` first, and `sortBy()` where the order matters.
-- **Some can fail**, and return `Success|Failure`: a set's or a bag's `map()`, and every `groupBy()`, `uniqueBy()`, `fromListGroupedBy()` and `fromListIndexedBy()`, when a member or key they are given has no key; `fromListIndexedBy()` also for two equal keys; `zip()` for lists of different lengths; and `mapOrFail()` with its function's first failure.
+- **Some can fail**, and return `Success|Failure`: a set's or a bag's `map()`, and every `groupBy()`, `uniqueBy()`, `fromListGroupedBy()` and `fromListIndexedBy()`, when a member or key they are given has no key; `fromListIndexedBy()` also for two equal keys; `zip()` for lists of different lengths; and `mapOrFail()` and `foldOrFail()` with their function's first failure.
 - **Functions are pure.** Code that performs an effect for each member uses a `foreach` over a list's `toArray()`.
 - **Sort keys are integers or strings.** Strings are ordered by their bytes, so `'10'` comes before `'9'`.
+- **`mapNotNull()` narrows a type**, which `filter()` can't: a function that gives null for all but one variant of a sealed union gives a list of that variant.
 - **`sum()` takes integers**, and returns a `Failure` holding `SumError::OutOfRange` when the total doesn't fit one.
+
+Some of what PHP's array functions do has no operation, since a chain of these says it:
+
+| For | Write |
+|---|---|
+| `in_array` | `ImmutableSet::has()`, or `some()` for elements with no key |
+| `array_search`, `array_find_key` | `find()` over `indexed()`, whose elements have a `position` |
+| `array_unique` | `ImmutableSet::fromList()`, or `uniqueBy()` |
+| `array_slice` | `drop()`, then `take()` |
+| `array_unshift` | `concat()`, with the list of the new elements first |
+| `array_column` | `map()`, or `ImmutableMap::fromListIndexedBy()` |
+| `array_count_values` | `ImmutableBag::fromList()` |
+| `array_intersect`, `array_diff` | `ImmutableSet::intersection()`, `ImmutableSet::difference()` |
+| `range`, `array_fill` | `generate()` |
+| `array_multisort` | `sortBy()` by the least important key first, since it keeps the order of equals |
 
 `partition()` returns an `ImmutablePartition`, with `passing` and `rest`; `pairs()` and `zip()` give `ImmutableListPair`s, with `left` and `right`; and `indexed()` gives `ImmutableListElement`s, with `position` and `element`.
 
