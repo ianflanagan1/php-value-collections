@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace IanFlanagan\PhpValueCollections\Tests\Core;
+namespace IanFlanagan\PhpValueCollections\Tests;
 
-use IanFlanagan\PhpValueCollections\Core\Entry;
+use IanFlanagan\PhpValueCollections\Entry;
 use IanFlanagan\PhpValueCollections\Tests\Fixtures\Sku;
-use IanFlanagan\PhpValueEquality\Core\Equality;
+use IanFlanagan\PhpValueEquality\Equality;
 use IanFlanagan\PhpValueEquality\Testing\EqualityAssertion;
 use PHPUnit\Framework\TestCase;
 

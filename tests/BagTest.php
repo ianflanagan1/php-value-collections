@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace IanFlanagan\PhpValueCollections\Tests\Core;
+namespace IanFlanagan\PhpValueCollections\Tests;
 
 use DateTimeImmutable;
-use IanFlanagan\PhpResultObject\Core\Failure;
-use IanFlanagan\PhpResultObject\Core\ResultErrorInterface;
-use IanFlanagan\PhpResultObject\Core\Success;
-use IanFlanagan\PhpResultObject\Core\Value;
-use IanFlanagan\PhpValueCollections\Core\Bag;
+use IanFlanagan\PhpResultObject\Failure;
+use IanFlanagan\PhpResultObject\ResultErrorInterface;
+use IanFlanagan\PhpResultObject\Success;
+use IanFlanagan\PhpResultObject\Value;
+use IanFlanagan\PhpValueCollections\Bag;
 use IanFlanagan\PhpValueCollections\Tests\Fixtures\Appointment;
 use IanFlanagan\PhpValueCollections\Tests\Fixtures\Circle;
 use IanFlanagan\PhpValueCollections\Tests\Fixtures\Currency;
@@ -18,8 +18,8 @@ use IanFlanagan\PhpValueCollections\Tests\Fixtures\Reading;
 use IanFlanagan\PhpValueCollections\Tests\Fixtures\Shape;
 use IanFlanagan\PhpValueCollections\Tests\Fixtures\Sku;
 use IanFlanagan\PhpValueCollections\Tests\Fixtures\Square;
-use IanFlanagan\PhpValueEquality\Core\Equality;
-use IanFlanagan\PhpValueEquality\Core\KeyError;
+use IanFlanagan\PhpValueEquality\Equality;
+use IanFlanagan\PhpValueEquality\KeyError;
 use IanFlanagan\PhpValueEquality\Testing\EqualityAssertion;
 use PHPUnit\Framework\TestCase;
 use UnitEnum;

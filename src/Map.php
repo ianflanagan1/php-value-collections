@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace IanFlanagan\PhpValueCollections\Core;
+namespace IanFlanagan\PhpValueCollections;
 
-use IanFlanagan\PhpResultObject\Core\Failure;
-use IanFlanagan\PhpResultObject\Core\Success;
-use IanFlanagan\PhpResultObject\Core\Value;
-use IanFlanagan\PhpValueEquality\Core\Key;
-use IanFlanagan\PhpValueEquality\Core\KeyError;
+use IanFlanagan\PhpResultObject\Failure;
+use IanFlanagan\PhpResultObject\Success;
+use IanFlanagan\PhpResultObject\Value;
+use IanFlanagan\PhpValueEquality\Key;
+use IanFlanagan\PhpValueEquality\KeyError;
 use NoDiscard;
 use UnitEnum;
 

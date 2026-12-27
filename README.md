@@ -7,11 +7,11 @@ The collection types `Set`, `Map` and `Bag`, which find a member or a key by [ph
 An array is only ever a list (`list<T>`). The three other collections are `Set`, `Map` and `Bag`, each generic in what it holds:
 
 ```php
-use IanFlanagan\PhpValueCollections\Core\Bag;
-use IanFlanagan\PhpValueCollections\Core\Entry;
-use IanFlanagan\PhpValueCollections\Core\Map;
-use IanFlanagan\PhpResultObject\Core\Success;
-use IanFlanagan\PhpValueCollections\Core\Set;
+use IanFlanagan\PhpValueCollections\Bag;
+use IanFlanagan\PhpValueCollections\Entry;
+use IanFlanagan\PhpValueCollections\Map;
+use IanFlanagan\PhpResultObject\Success;
+use IanFlanagan\PhpValueCollections\Set;
 
 $result = Set::fromList([$orderIdA, $orderIdB]);      // Success<Set<OrderId>>|Failure<KeyError>
 if (! $result instanceof Success) {
