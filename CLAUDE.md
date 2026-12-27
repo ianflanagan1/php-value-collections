@@ -68,7 +68,7 @@ from the root package.
 
 Parallel agent sessions each work in a slot of the agent worktree pool
 (`task agent:start`; see `~/projects/go/agent-worktrees/README.md`), configured by
-`.agent-worktrees.toml`. A slot is at `~/agent-worktrees/php/php-value-collections/slot-NN`,
+`.config/agent-worktrees.toml`. A slot is at `~/agent-worktrees/php/php-value-collections/slot-NN`,
 so a path to anything outside the repository must not be relative:
 `devbox.json` and `composer.json` both name the preset through `$HOME`, as `composer.json` does the libraries it requires, and each slot installs its own `vendor/` from `composer.lock`.
 
