@@ -418,6 +418,32 @@ final class ImmutableSetTest extends TestCase
         );
     }
 
+    public function test_a_set_is_empty_when_it_holds_no_member(): void
+    {
+        $this->assertTrue(ImmutableSet::empty()->isEmpty());
+        $this->assertFalse($this->set([0])->isEmpty());
+    }
+
+    public function test_a_set_is_a_subset_of_one_that_holds_all_its_members(): void
+    {
+        $set = $this->set([Sku::of('A1'), Sku::of('B2')]);
+
+        $this->assertTrue(ImmutableSet::isSubsetOf($set, $this->set([Sku::of('C3'), Sku::of('B2'), Sku::of('A1')])));
+        $this->assertTrue(ImmutableSet::isSubsetOf($set, $set));
+        $this->assertTrue(ImmutableSet::isSubsetOf(ImmutableSet::empty(), $set));
+        $this->assertFalse(ImmutableSet::isSubsetOf($set, $this->set([Sku::of('A1'), Sku::of('C3')])));
+        $this->assertFalse(ImmutableSet::isSubsetOf($set, ImmutableSet::empty()));
+    }
+
+    public function test_two_sets_are_disjoint_when_no_member_is_in_both(): void
+    {
+        $set = $this->set([Sku::of('A1'), Sku::of('B2')]);
+
+        $this->assertTrue(ImmutableSet::isDisjointFrom($set, $this->set([Sku::of('C3')])));
+        $this->assertTrue(ImmutableSet::isDisjointFrom($set, ImmutableSet::empty()));
+        $this->assertFalse(ImmutableSet::isDisjointFrom($set, $this->set([Sku::of('C3'), Sku::of('B2')])));
+    }
+
     private function hasText(string $text, string ...$more): bool
     {
         return $text !== '' && $more === [];

@@ -206,6 +206,28 @@ final readonly class ImmutableSet implements Value
     }
 
     /**
+     * Whether the other set holds every member of the set, as it does when the two are equal.
+     *
+     * @param  self<Value|UnitEnum|string|int>  $set
+     * @param  self<Value|UnitEnum|string|int>  $other
+     */
+    public static function isSubsetOf(self $set, self $other): bool
+    {
+        return self::difference($set, $other)->isEmpty();
+    }
+
+    /**
+     * Whether no member is in both sets.
+     *
+     * @param  self<Value|UnitEnum|string|int>  $set
+     * @param  self<Value|UnitEnum|string|int>  $other
+     */
+    public static function isDisjointFrom(self $set, self $other): bool
+    {
+        return self::intersection($set, $other)->isEmpty();
+    }
+
+    /**
      * The set of the members that pass the test, in their order.
      *
      * @template U of Value|UnitEnum|string|int
@@ -359,6 +381,14 @@ final readonly class ImmutableSet implements Value
     public function size(): int
     {
         return count($this->membersByKey);
+    }
+
+    /**
+     * Whether the set holds no member.
+     */
+    public function isEmpty(): bool
+    {
+        return $this->membersByKey === [];
     }
 
     /**
