@@ -109,14 +109,6 @@ final readonly class ImmutableSet implements Value
     }
 
     /**
-     * How many members the set holds.
-     */
-    public function size(): int
-    {
-        return count($this->membersByKey);
-    }
-
-    /**
      * Whether the set holds a member equal to the value. A value with no key equals no member,
      * so the set doesn't have it.
      *
@@ -127,16 +119,6 @@ final readonly class ImmutableSet implements Value
         $key = Key::of($member);
 
         return $key instanceof Success && array_key_exists($key->value, $set->membersByKey);
-    }
-
-    /**
-     * The members, in the order they were added: what a loop over the set visits.
-     *
-     * @return ImmutableList<T>
-     */
-    public function toList(): ImmutableList
-    {
-        return ImmutableList::fromArray(array_values($this->membersByKey));
     }
 
     /**
@@ -369,6 +351,24 @@ final readonly class ImmutableSet implements Value
         return Success::of(ImmutableMap::mapValues($groups->value, static fn (ImmutableList $keys): self => self::holding(
             array_combine($keys->items, array_map(static fn (string $key): Value|UnitEnum|string|int => $set->membersByKey[$key], $keys->items)),
         )));
+    }
+
+    /**
+     * How many members the set holds.
+     */
+    public function size(): int
+    {
+        return count($this->membersByKey);
+    }
+
+    /**
+     * The members, in the order they were added: what a loop over the set visits.
+     *
+     * @return ImmutableList<T>
+     */
+    public function toList(): ImmutableList
+    {
+        return ImmutableList::fromArray(array_values($this->membersByKey));
     }
 
     /**

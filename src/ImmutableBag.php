@@ -80,14 +80,6 @@ final readonly class ImmutableBag implements Value
     }
 
     /**
-     * How many members the bag holds, counting each as many times as it is held.
-     */
-    public function size(): int
-    {
-        return array_sum(array_map(static fn (ImmutableBagTally $tally): int => $tally->count, $this->talliesByKey));
-    }
-
-    /**
      * How many times the bag holds a member equal to the value: none when it holds no such
      * member, as when the value has no key.
      *
@@ -102,20 +94,6 @@ final readonly class ImmutableBag implements Value
         }
 
         return $bag->talliesByKey[$key->value]->count;
-    }
-
-    /**
-     * The members, each as many times as the bag holds it, in the order each was first added:
-     * what a loop over the bag visits.
-     *
-     * @return ImmutableList<T>
-     */
-    public function toList(): ImmutableList
-    {
-        return ImmutableList::fromArray(array_merge(...array_values(array_map(
-            static fn (ImmutableBagTally $tally): array => array_pad(array: [], length: $tally->count, value: $tally->member),
-            $this->talliesByKey,
-        ))));
     }
 
     /**
@@ -336,6 +314,28 @@ final readonly class ImmutableBag implements Value
         return Success::of(ImmutableMap::mapValues($groups->value, static fn (ImmutableList $keys): self => self::holding(
             array_combine($keys->items, array_map(static fn (string $key): ImmutableBagTally => $bag->talliesByKey[$key], $keys->items)),
         )));
+    }
+
+    /**
+     * How many members the bag holds, counting each as many times as it is held.
+     */
+    public function size(): int
+    {
+        return array_sum(array_map(static fn (ImmutableBagTally $tally): int => $tally->count, $this->talliesByKey));
+    }
+
+    /**
+     * The members, each as many times as the bag holds it, in the order each was first added:
+     * what a loop over the bag visits.
+     *
+     * @return ImmutableList<T>
+     */
+    public function toList(): ImmutableList
+    {
+        return ImmutableList::fromArray(array_merge(...array_values(array_map(
+            static fn (ImmutableBagTally $tally): array => array_pad(array: [], length: $tally->count, value: $tally->member),
+            $this->talliesByKey,
+        ))));
     }
 
     /**

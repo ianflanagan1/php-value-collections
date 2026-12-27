@@ -140,14 +140,6 @@ final readonly class ImmutableMap implements Value
     }
 
     /**
-     * How many keys the map holds.
-     */
-    public function size(): int
-    {
-        return count($this->entriesByKey);
-    }
-
-    /**
      * Whether the map holds a key equal to the value. A value with no key of its own equals no
      * key of the map, so the map doesn't have it.
      *
@@ -170,36 +162,6 @@ final readonly class ImmutableMap implements Value
     public static function get(self $map, Value|UnitEnum|string|int $key): mixed
     {
         return self::entry($map, $key)?->value;
-    }
-
-    /**
-     * The keys, in the order they were added.
-     *
-     * @return ImmutableList<K>
-     */
-    public function keys(): ImmutableList
-    {
-        return ImmutableList::map($this->entries(), static fn (ImmutableMapEntry $entry): Value|UnitEnum|string|int => $entry->key);
-    }
-
-    /**
-     * The values, in the order their keys were added.
-     *
-     * @return ImmutableList<V>
-     */
-    public function values(): ImmutableList
-    {
-        return ImmutableList::map($this->entries(), static fn (ImmutableMapEntry $entry): mixed => $entry->value);
-    }
-
-    /**
-     * The entries, in the order their keys were added: what a loop over the map visits.
-     *
-     * @return ImmutableList<ImmutableMapEntry<K, V>>
-     */
-    public function entries(): ImmutableList
-    {
-        return ImmutableList::fromArray(array_values($this->entriesByKey));
     }
 
     /**
@@ -339,6 +301,44 @@ final readonly class ImmutableMap implements Value
             static fn (ImmutableMapEntry $entry): ImmutableMapEntry => ImmutableMapEntry::of($entry->key, $transform($entry->value)),
             $map->entriesByKey,
         ));
+    }
+
+    /**
+     * How many keys the map holds.
+     */
+    public function size(): int
+    {
+        return count($this->entriesByKey);
+    }
+
+    /**
+     * The keys, in the order they were added.
+     *
+     * @return ImmutableList<K>
+     */
+    public function keys(): ImmutableList
+    {
+        return ImmutableList::map($this->entries(), static fn (ImmutableMapEntry $entry): Value|UnitEnum|string|int => $entry->key);
+    }
+
+    /**
+     * The values, in the order their keys were added.
+     *
+     * @return ImmutableList<V>
+     */
+    public function values(): ImmutableList
+    {
+        return ImmutableList::map($this->entries(), static fn (ImmutableMapEntry $entry): mixed => $entry->value);
+    }
+
+    /**
+     * The entries, in the order their keys were added: what a loop over the map visits.
+     *
+     * @return ImmutableList<ImmutableMapEntry<K, V>>
+     */
+    public function entries(): ImmutableList
+    {
+        return ImmutableList::fromArray(array_values($this->entriesByKey));
     }
 
     /**

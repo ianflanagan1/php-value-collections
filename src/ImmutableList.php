@@ -60,24 +60,6 @@ final readonly class ImmutableList implements Value
     }
 
     /**
-     * How many elements the list holds.
-     */
-    public function size(): int
-    {
-        return count($this->items);
-    }
-
-    /**
-     * The elements as a PHP array: what a loop over the list visits.
-     *
-     * @return list<T>
-     */
-    public function toArray(): array
-    {
-        return $this->items;
-    }
-
-    /**
      * The element at the position, which counts from 0, or null when the list has no such
      * position.
      *
@@ -444,6 +426,24 @@ final readonly class ImmutableList implements Value
     public static function fold(self $list, mixed $seed, Closure $step): mixed
     {
         return array_reduce($list->items, $step, $seed);
+    }
+
+    /**
+     * How many elements the list holds.
+     */
+    public function size(): int
+    {
+        return count($this->items);
+    }
+
+    /**
+     * The elements as a PHP array: what a loop over the list visits.
+     *
+     * @return list<T>
+     */
+    public function toArray(): array
+    {
+        return $this->items;
     }
 
     /**
