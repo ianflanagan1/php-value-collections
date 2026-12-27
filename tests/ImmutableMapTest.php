@@ -251,6 +251,79 @@ final class ImmutableMapTest extends TestCase
         EqualityAssertion::assertEqual($map, ImmutableMap::without($map, Reading::of(NAN)));
     }
 
+    public function test_a_map_with_its_values_mapped_has_the_same_keys(): void
+    {
+        $mapped = ImmutableMap::mapValues($this->map([ImmutableMapEntry::of(key: Sku::of('A1'), value: 3), ImmutableMapEntry::of(key: Sku::of('B2'), value: 5)]), static fn (int $n): string => 'n' . $n);
+
+        EqualityAssertion::assertEqual([Sku::of('A1'), Sku::of('B2')], $mapped->keys());
+        $this->assertSame(['n3', 'n5'], $mapped->values());
+        $this->assertSame('n5', ImmutableMap::get($mapped, Sku::of('B2')));
+    }
+
+    public function test_a_map_filtered_or_partitioned_tests_each_entry(): void
+    {
+        $map = $this->map([ImmutableMapEntry::of(key: 'a', value: 1), ImmutableMapEntry::of(key: 'b', value: 2), ImmutableMapEntry::of(key: 'c', value: 3)]);
+        $passes = static fn (ImmutableMapEntry $entry): bool => $entry->key !== 'a' && $entry->value < 3;
+
+        $partition = ImmutableMap::partition($map, $passes);
+
+        $this->assertSame(['b'], ImmutableMap::filter($map, $passes)->keys());
+        $this->assertSame(['b'], $partition->passing->keys());
+        $this->assertSame(['a', 'c'], $partition->rest->keys());
+    }
+
+    public function test_some_or_every_entry_of_a_map_passes(): void
+    {
+        $map = $this->map([ImmutableMapEntry::of(key: 'a', value: 1), ImmutableMapEntry::of(key: 'b', value: 2)]);
+
+        $this->assertTrue(ImmutableMap::some($map, static fn (ImmutableMapEntry $entry): bool => $entry->value === 2));
+        $this->assertFalse(ImmutableMap::some($map, static fn (ImmutableMapEntry $entry): bool => $entry->value === 3));
+        $this->assertTrue(ImmutableMap::every($map, static fn (ImmutableMapEntry $entry): bool => $entry->value > 0));
+        $this->assertFalse(ImmutableMap::every($map, static fn (ImmutableMapEntry $entry): bool => $entry->value > 1));
+        $this->assertFalse(ImmutableMap::some(ImmutableMap::empty(), static fn (): bool => true));
+        $this->assertTrue(ImmutableMap::every(ImmutableMap::empty(), static fn (): bool => false));
+    }
+
+    public function test_an_operation_passes_a_function_the_entry_of_a_map_and_nothing_else(): void
+    {
+        $map = $this->map([ImmutableMapEntry::of(key: 'a', value: 1)]);
+
+        $this->assertTrue(ImmutableMap::some($map, $this->isAlone(...)));
+        $this->assertTrue(ImmutableMap::every($map, $this->isAlone(...)));
+    }
+
+    public function test_the_entries_of_a_map_that_pass_are_counted(): void
+    {
+        $map = $this->map([ImmutableMapEntry::of(key: 'a', value: 1), ImmutableMapEntry::of(key: 'b', value: 2), ImmutableMapEntry::of(key: 'c', value: 3)]);
+
+        $this->assertSame(2, ImmutableMap::countWhere($map, static fn (ImmutableMapEntry $entry): bool => $entry->value > 1));
+    }
+
+    public function test_a_map_of_groups_holds_the_elements_that_give_each_key_in_order(): void
+    {
+        $groups = $this->succeeded(ImmutableMap::ofGroups(['b1', 'a1', 'b2'], static fn (string $text): Sku => Sku::of($text[0])));
+
+        EqualityAssertion::assertEqual([Sku::of('b'), Sku::of('a')], $groups->keys());
+        $this->assertSame([['b1', 'b2'], ['a1']], $groups->values());
+        $this->assertSame(['a1'], ImmutableMap::get($groups, Sku::of('a')));
+    }
+
+    public function test_elements_that_give_a_key_with_no_key_of_its_own_make_no_map_of_groups(): void
+    {
+        EqualityAssertion::assertEqual(
+            Failure::of(KeyError::NotANumber),
+            ImmutableMap::ofGroups([1], static fn (int $n): Reading => Reading::of(NAN)),
+        );
+    }
+
+    /**
+     * @param  ImmutableMapEntry<string, int>  $entry
+     */
+    private function isAlone(ImmutableMapEntry $entry, string ...$more): bool
+    {
+        return $entry->value === 1 && $more === [];
+    }
+
     /**
      * @template K of Value|UnitEnum|string|int
      * @template V

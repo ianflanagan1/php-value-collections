@@ -1,6 +1,6 @@
 {
     "name": "ianflanagan1/php-value-collections",
-    "description": "Sets, maps and bags that find a member or a key by equality",
+    "description": "Immutable sets, maps and bags that find a member or a key by equality, and the operations on them and on lists",
     "type": "library",
     "license": "proprietary",
     "require": {

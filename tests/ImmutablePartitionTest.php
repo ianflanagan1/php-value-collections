@@ -1,0 +1,25 @@
+<?php
+
+declare(strict_types=1);
+
+namespace IanFlanagan\PhpValueCollections\Tests;
+
+use IanFlanagan\PhpValueCollections\ImmutablePartition;
+use IanFlanagan\PhpValueEquality\Testing\EqualityAssertion;
+use PHPUnit\Framework\TestCase;
+
+final class ImmutablePartitionTest extends TestCase
+{
+    public function test_a_partition_holds_what_it_is_built_from(): void
+    {
+        $value = ImmutablePartition::of([1], [2]);
+
+        $this->assertSame([1], $value->passing);
+        $this->assertSame([2], $value->rest);
+    }
+
+    public function test_two_partitions_that_hold_equal_values_are_equal(): void
+    {
+        EqualityAssertion::assertEqual(ImmutablePartition::of([1], [2]), ImmutablePartition::of([1], [2]));
+    }
+}

@@ -1,6 +1,6 @@
 # php-value-collections
 
-The collection types `ImmutableSet`, `ImmutableMap` and `ImmutableBag`, which find a member or a key by [php-value-equality](https://github.com/ianflanagan1/php-value-equality)'s `Equality::equal()`, and keep each under its `Key::of()`.
+The collection types `ImmutableSet`, `ImmutableMap` and `ImmutableBag`, which find a member or a key by [php-value-equality](https://github.com/ianflanagan1/php-value-equality)'s `Equality::equal()`, and keep each under its `Key::of()`; and the operations on them and on lists, such as `map`, `filter` and `groupBy`.
 
 ## Sets, maps and bags
 
@@ -49,6 +49,33 @@ Each type's name says that it can't be changed, and `ImmutableMapEntry`, `Immuta
 An `ImmutableMapEntry` is a map's key and its value, built by `ImmutableMapEntry::of($key, $value)` and read as `$entry->key` and `$entry->value`. An `ImmutableBagTally` is a bag's member and how many times the bag holds it, once or more; only the bag's own property holds one.
 
 A changed copy copies the whole collection, so adding members one at a time in a loop is quadratic: build the list first and call `fromList()` once.
+
+## Operations
+
+What a loop would compute comes from an operation. Each is a static method that takes the collection first and the function last, passes the function the member alone, and returns a new value:
+
+```php
+$large = ImmutableSet::filter($orders, static fn (Order $order): bool => $order->total->minorUnits > 10000);
+$totals = Lists::map($large->toList(), static fn (Order $order): Money => $order->total);
+```
+
+A set's, a map's and a bag's are on their own class. A list is a PHP array, so its operations are on `Lists`. A map's functions take an `ImmutableMapEntry`, apart from `mapValues()`'s, which takes the value.
+
+| Operation | `Lists` | `ImmutableSet` | `ImmutableBag` | `ImmutableMap` |
+|---|---|---|---|---|
+| `filter`, `partition`, `some`, `every`, `countWhere` | yes | yes | yes | yes |
+| `map`, `flatMap`, `sum`, `groupBy` | yes | yes | yes | |
+| `indexBy` | yes | yes | | |
+| `mapValues`, `ofGroups` | | | | yes |
+| `find`, `minBy`, `maxBy`, `uniqueBy`, `sortBy`, `chunk`, `pairs`, `zip`, `indexed`, `mapOrFail`, `fold` | yes | | | |
+
+- **An operation whose result depends on order takes only a list.** Call `toList()` first, and `sortBy()` where the order matters.
+- **Some can fail**, and return `Success|Failure`: a set's or a bag's `map()`, and every `groupBy()`, `indexBy()` and `uniqueBy()`, when a member or key they are given has no key; `indexBy()` also for two equal keys; `zip()` for lists of different lengths; and `mapOrFail()` with its function's first failure.
+- **Functions are pure.** Code that performs an effect for each member uses a `foreach` over `toList()`.
+- **Sort keys are integers or strings.** Strings are ordered by their bytes, so `'10'` comes before `'9'`.
+- **`sum()` takes integers**, and throws a `TypeError` when the total doesn't fit one.
+
+`partition()` returns an `ImmutablePartition`, with `passing` and `rest`; `pairs()` and `zip()` give `ImmutableListPair`s, with `left` and `right`; and `indexed()` gives `ImmutableListElement`s, with `position` and `element`.
 
 ## Development
 

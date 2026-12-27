@@ -10,6 +10,7 @@ use IanFlanagan\PhpResultType\ResultErrorInterface;
 use IanFlanagan\PhpResultType\Success;
 use IanFlanagan\PhpResultType\Value;
 use IanFlanagan\PhpValueCollections\ImmutableBag;
+use IanFlanagan\PhpValueCollections\ImmutableMapError;
 use IanFlanagan\PhpValueCollections\ImmutableSet;
 use IanFlanagan\PhpValueCollections\Tests\Fixtures\Appointment;
 use IanFlanagan\PhpValueCollections\Tests\Fixtures\Circle;
@@ -316,6 +317,114 @@ final class ImmutableSetTest extends TestCase
 
         EqualityAssertion::assertEqual($set, ImmutableSet::without($set, Reading::of(NAN)));
         EqualityAssertion::assertEqual($set, ImmutableSet::without($set, Appointment::at(new DateTimeImmutable('2026-01-01'))));
+    }
+
+    public function test_a_set_filtered_holds_the_members_that_pass(): void
+    {
+        $filtered = ImmutableSet::filter($this->set([5, 1, 4, 2]), static fn (int $n): bool => $n > 1);
+
+        $this->assertSame([5, 4, 2], $filtered->toList());
+        EqualityAssertion::assertEqual(ImmutableSet::empty(), ImmutableSet::filter($this->set([1, 2]), static fn (int $n): bool => $n > 9));
+    }
+
+    public function test_a_set_partitioned_gives_the_members_that_pass_and_the_rest(): void
+    {
+        $partition = ImmutableSet::partition($this->set([5, 1, 4, 2]), static fn (int $n): bool => $n > 2);
+
+        $this->assertSame([5, 4], $partition->passing->toList());
+        $this->assertSame([1, 2], $partition->rest->toList());
+    }
+
+    public function test_some_member_of_a_set_passes_when_at_least_one_does(): void
+    {
+        $this->assertTrue(ImmutableSet::some($this->set([1, 5]), static fn (int $n): bool => $n > 4));
+        $this->assertFalse(ImmutableSet::some($this->set([1, 5]), static fn (int $n): bool => $n > 5));
+        $this->assertFalse(ImmutableSet::some(ImmutableSet::empty(), static fn (): bool => true));
+    }
+
+    public function test_every_member_of_a_set_passes_when_none_fails(): void
+    {
+        $this->assertTrue(ImmutableSet::every($this->set([1, 5]), static fn (int $n): bool => $n > 0));
+        $this->assertFalse(ImmutableSet::every($this->set([1, 5]), static fn (int $n): bool => $n > 1));
+        $this->assertTrue(ImmutableSet::every(ImmutableSet::empty(), static fn (): bool => false));
+    }
+
+    public function test_an_operation_passes_a_function_the_member_of_a_set_and_nothing_else(): void
+    {
+        $this->assertTrue(ImmutableSet::some($this->set(['', 'a']), $this->hasText(...)));
+        $this->assertTrue(ImmutableSet::every($this->set(['b', 'a']), $this->hasText(...)));
+        $this->assertSame(['a'], ImmutableSet::filter($this->set(['', 'a']), $this->hasText(...))->toList());
+    }
+
+    public function test_a_set_mapped_holds_each_result_once(): void
+    {
+        $mapped = $this->succeeded(ImmutableSet::map($this->set([1, 2, 3]), static fn (int $n): string => $n > 1 ? 'many' : 'one'));
+
+        $this->assertSame(['one', 'many'], $mapped->toList());
+    }
+
+    public function test_a_set_mapped_to_a_value_with_no_key_is_a_failure(): void
+    {
+        EqualityAssertion::assertEqual(
+            Failure::of(KeyError::NotANumber),
+            ImmutableSet::map($this->set([1]), static fn (int $n): Reading => Reading::of(NAN)),
+        );
+    }
+
+    public function test_a_set_flat_mapped_is_the_union_of_the_sets_its_members_give(): void
+    {
+        $flat = ImmutableSet::flatMap($this->set([1, 2, 3]), fn (int $n): ImmutableSet => $this->set([$n, $n + 1]));
+
+        $this->assertSame([1, 2, 3, 4], $flat->toList());
+    }
+
+    public function test_the_members_of_a_set_that_pass_are_counted(): void
+    {
+        $this->assertSame(2, ImmutableSet::countWhere($this->set([1, 2, 3]), static fn (int $n): bool => $n > 1));
+        $this->assertSame(0, ImmutableSet::countWhere(ImmutableSet::empty(), static fn (): bool => true));
+    }
+
+    public function test_the_sum_of_a_set_is_the_total_of_its_members(): void
+    {
+        $this->assertSame(6, ImmutableSet::sum($this->set([1, 2, 3])));
+        $this->assertSame(0, ImmutableSet::sum(ImmutableSet::empty()));
+    }
+
+    public function test_a_set_grouped_is_a_map_from_each_key_to_the_set_of_its_members(): void
+    {
+        $groups = $this->succeeded(ImmutableSet::groupBy($this->set([3, 4, 5]), static fn (int $n): Sku => Sku::of($n % 2 === 0 ? 'even' : 'odd')));
+
+        EqualityAssertion::assertEqual([Sku::of('odd'), Sku::of('even')], $groups->keys());
+        EqualityAssertion::assertEqual([$this->set([3, 5]), $this->set([4])], $groups->values());
+    }
+
+    public function test_a_set_grouped_by_a_key_with_no_key_of_its_own_is_a_failure(): void
+    {
+        EqualityAssertion::assertEqual(
+            Failure::of(KeyError::NotANumber),
+            ImmutableSet::groupBy($this->set([1]), static fn (int $n): Reading => Reading::of(NAN)),
+        );
+    }
+
+    public function test_a_set_indexed_is_a_map_from_each_key_to_its_member(): void
+    {
+        $byText = $this->succeeded(ImmutableSet::indexBy($this->set([1, 2]), static fn (int $n): string => 'n' . $n));
+
+        $this->assertSame(['n1', 'n2'], $byText->keys());
+        $this->assertSame([1, 2], $byText->values());
+    }
+
+    public function test_a_set_with_two_members_under_one_key_is_not_indexed(): void
+    {
+        EqualityAssertion::assertEqual(
+            Failure::of(ImmutableMapError::DuplicateKey),
+            ImmutableSet::indexBy($this->set([1, 2]), static fn (int $n): string => 'same'),
+        );
+    }
+
+    private function hasText(string $text, string ...$more): bool
+    {
+        return $text !== '' && $more === [];
     }
 
     /**

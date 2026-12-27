@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace IanFlanagan\PhpValueCollections;
 
+use Closure;
 use IanFlanagan\PhpResultType\Failure;
 use IanFlanagan\PhpResultType\Success;
 use IanFlanagan\PhpResultType\Value;
@@ -203,6 +204,169 @@ final readonly class ImmutableSet implements Value
     public static function difference(self $set, self $other): self
     {
         return self::holding(array_diff_key($set->membersByKey, $other->membersByKey));
+    }
+
+    /**
+     * The set of the members that pass the test, in their order.
+     *
+     * @template U of Value|UnitEnum|string|int
+     *
+     * @param  self<U>  $set
+     * @param  Closure(U): bool  $passes
+     * @return self<U>
+     */
+    public static function filter(self $set, Closure $passes): self
+    {
+        return self::holding(array_filter($set->membersByKey, $passes));
+    }
+
+    /**
+     * Two sets: one of the members that pass the test, and one of the rest.
+     *
+     * @template U of Value|UnitEnum|string|int
+     *
+     * @param  self<U>  $set
+     * @param  Closure(U): bool  $passes
+     * @return ImmutablePartition<self<U>>
+     */
+    public static function partition(self $set, Closure $passes): ImmutablePartition
+    {
+        $passing = self::filter($set, $passes);
+
+        return ImmutablePartition::of($passing, self::holding(array_diff_key($set->membersByKey, $passing->membersByKey)));
+    }
+
+    /**
+     * Whether any member passes the test; none of an empty set does.
+     *
+     * @template U of Value|UnitEnum|string|int
+     *
+     * @param  self<U>  $set
+     * @param  Closure(U): bool  $passes
+     */
+    public static function some(self $set, Closure $passes): bool
+    {
+        return Lists::some($set->toList(), $passes);
+    }
+
+    /**
+     * Whether every member passes the test, as it does in an empty set.
+     *
+     * @template U of Value|UnitEnum|string|int
+     *
+     * @param  self<U>  $set
+     * @param  Closure(U): bool  $passes
+     */
+    public static function every(self $set, Closure $passes): bool
+    {
+        return Lists::every($set->toList(), $passes);
+    }
+
+    /**
+     * How many members pass the test.
+     *
+     * @template U of Value|UnitEnum|string|int
+     *
+     * @param  self<U>  $set
+     * @param  Closure(U): bool  $passes
+     */
+    public static function countWhere(self $set, Closure $passes): int
+    {
+        return self::filter($set, $passes)->size();
+    }
+
+    /**
+     * The total of the members: 0 for an empty set. Throws a TypeError when the total is outside
+     * the range of an integer.
+     *
+     * @param  self<int>  $set
+     */
+    public static function sum(self $set): int
+    {
+        return Lists::sum($set->toList());
+    }
+
+    /**
+     * The set of what the function gives for each member, each held once. Fails when
+     * Key::of() gives a result no key.
+     *
+     * @template U of Value|UnitEnum|string|int
+     * @template Result of Value|UnitEnum|string|int
+     *
+     * @param  self<U>  $set
+     * @param  Closure(U): Result  $transform
+     * @return Success<self<Result>>|Failure<KeyError>
+     */
+    #[NoDiscard]
+    public static function map(self $set, Closure $transform): Success|Failure
+    {
+        return self::fromList(Lists::map($set->toList(), $transform));
+    }
+
+    /**
+     * The union of the sets the function gives for each member.
+     *
+     * @template U of Value|UnitEnum|string|int
+     * @template Result of Value|UnitEnum|string|int
+     *
+     * @param  self<U>  $set
+     * @param  Closure(U): self<Result>  $transform
+     * @return self<Result>
+     */
+    public static function flatMap(self $set, Closure $transform): self
+    {
+        $held = [];
+        foreach ($set->toList() as $member) {
+            $held += $transform($member)->membersByKey;
+        }
+
+        return self::holding($held);
+    }
+
+    /**
+     * A map from each key the function gives to the set of the members it gives it for. Fails
+     * when Key::of() gives one of those keys no key of its own.
+     *
+     * @template U of Value|UnitEnum|string|int
+     * @template K of Value|UnitEnum|string|int
+     *
+     * @param  self<U>  $set
+     * @param  Closure(U): K  $keyOf
+     * @return Success<ImmutableMap<K, self<U>>>|Failure<KeyError>
+     */
+    #[NoDiscard]
+    public static function groupBy(self $set, Closure $keyOf): Success|Failure
+    {
+        // Grouping the keys the members are held under, not the members, so that each group is
+        // built from what is already keyed.
+        $groups = ImmutableMap::ofGroups(
+            array_keys($set->membersByKey),
+            static fn (string $key): Value|UnitEnum|string|int => $keyOf($set->membersByKey[$key]),
+        );
+        if (! $groups instanceof Success) {
+            return $groups;
+        }
+
+        return Success::of(ImmutableMap::mapValues($groups->value, static fn (array $keys): self => self::holding(
+            array_combine($keys, array_map(static fn (string $key): Value|UnitEnum|string|int => $set->membersByKey[$key], $keys)),
+        )));
+    }
+
+    /**
+     * A map from the key the function gives for each member to that member. Fails when two members
+     * give equal keys, or when Key::of() gives one of the keys no key of its own.
+     *
+     * @template U of Value|UnitEnum|string|int
+     * @template K of Value|UnitEnum|string|int
+     *
+     * @param  self<U>  $set
+     * @param  Closure(U): K  $keyOf
+     * @return Success<ImmutableMap<K, U>>|Failure<KeyError|ImmutableMapError>
+     */
+    #[NoDiscard]
+    public static function indexBy(self $set, Closure $keyOf): Success|Failure
+    {
+        return Lists::indexBy($set->toList(), $keyOf);
     }
 
     /**

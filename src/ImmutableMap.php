@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace IanFlanagan\PhpValueCollections;
 
+use Closure;
 use IanFlanagan\PhpResultType\Failure;
 use IanFlanagan\PhpResultType\Success;
 use IanFlanagan\PhpResultType\Value;
@@ -80,6 +81,37 @@ final readonly class ImmutableMap implements Value
         }
 
         return Success::of(self::holding($held));
+    }
+
+    /**
+     * A map from each key the function gives to the elements it gives it for, in their order.
+     * Fails when Key::of() gives one of those keys no key of its own. The groupBy() of each
+     * collection is built on it: only a map can be built from keys known to differ.
+     *
+     * @template T
+     * @template NewK of Value|UnitEnum|string|int
+     *
+     * @param  list<T>  $elements
+     * @param  Closure(T): NewK  $keyOf
+     * @return Success<self<NewK, non-empty-list<T>>>|Failure<KeyError>
+     */
+    #[NoDiscard]
+    public static function ofGroups(array $elements, Closure $keyOf): Success|Failure
+    {
+        $keys = [];
+        $groups = [];
+        foreach ($elements as $element) {
+            $groupKey = $keyOf($element);
+            $key = Key::of($groupKey);
+            if (! $key instanceof Success) {
+                return $key;
+            }
+
+            $keys += [$key->value => $groupKey];
+            $groups[$key->value][] = $element;
+        }
+
+        return Success::of(self::holding(array_combine(array_keys($keys), array_map(ImmutableMapEntry::of(...), $keys, $groups))));
     }
 
     /**
@@ -189,6 +221,99 @@ final readonly class ImmutableMap implements Value
         }
 
         return self::holding(array_diff_key($map->entriesByKey, [$keyOfKey->value => $key]));
+    }
+
+    /**
+     * The map of the entries that pass the test, in their order.
+     *
+     * @template HeldK of Value|UnitEnum|string|int
+     * @template HeldV
+     *
+     * @param  self<HeldK, HeldV>  $map
+     * @param  Closure(ImmutableMapEntry<HeldK, HeldV>): bool  $passes
+     * @return self<HeldK, HeldV>
+     */
+    public static function filter(self $map, Closure $passes): self
+    {
+        return self::holding(array_filter($map->entriesByKey, $passes));
+    }
+
+    /**
+     * Two maps: one of the entries that pass the test, and one of the rest.
+     *
+     * @template HeldK of Value|UnitEnum|string|int
+     * @template HeldV
+     *
+     * @param  self<HeldK, HeldV>  $map
+     * @param  Closure(ImmutableMapEntry<HeldK, HeldV>): bool  $passes
+     * @return ImmutablePartition<self<HeldK, HeldV>>
+     */
+    public static function partition(self $map, Closure $passes): ImmutablePartition
+    {
+        $passing = self::filter($map, $passes);
+
+        return ImmutablePartition::of($passing, self::holding(array_diff_key($map->entriesByKey, $passing->entriesByKey)));
+    }
+
+    /**
+     * Whether any entry passes the test; none of an empty map does.
+     *
+     * @template HeldK of Value|UnitEnum|string|int
+     * @template HeldV
+     *
+     * @param  self<HeldK, HeldV>  $map
+     * @param  Closure(ImmutableMapEntry<HeldK, HeldV>): bool  $passes
+     */
+    public static function some(self $map, Closure $passes): bool
+    {
+        return Lists::some($map->entries(), $passes);
+    }
+
+    /**
+     * Whether every entry passes the test, as it does in an empty map.
+     *
+     * @template HeldK of Value|UnitEnum|string|int
+     * @template HeldV
+     *
+     * @param  self<HeldK, HeldV>  $map
+     * @param  Closure(ImmutableMapEntry<HeldK, HeldV>): bool  $passes
+     */
+    public static function every(self $map, Closure $passes): bool
+    {
+        return Lists::every($map->entries(), $passes);
+    }
+
+    /**
+     * How many entries pass the test.
+     *
+     * @template HeldK of Value|UnitEnum|string|int
+     * @template HeldV
+     *
+     * @param  self<HeldK, HeldV>  $map
+     * @param  Closure(ImmutableMapEntry<HeldK, HeldV>): bool  $passes
+     */
+    public static function countWhere(self $map, Closure $passes): int
+    {
+        return self::filter($map, $passes)->size();
+    }
+
+    /**
+     * The map with the same keys, and under each what the function gives for its value.
+     *
+     * @template HeldK of Value|UnitEnum|string|int
+     * @template HeldV
+     * @template Result
+     *
+     * @param  self<HeldK, HeldV>  $map
+     * @param  Closure(HeldV): Result  $transform
+     * @return self<HeldK, Result>
+     */
+    public static function mapValues(self $map, Closure $transform): self
+    {
+        return self::holding(array_map(
+            static fn (ImmutableMapEntry $entry): ImmutableMapEntry => ImmutableMapEntry::of($entry->key, $transform($entry->value)),
+            $map->entriesByKey,
+        ));
     }
 
     /**
