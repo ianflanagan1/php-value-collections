@@ -10,7 +10,6 @@ use IanFlanagan\PhpResultType\Success;
 use IanFlanagan\PhpResultType\Value;
 use IanFlanagan\PhpValueEquality\Key;
 use IanFlanagan\PhpValueEquality\KeyError;
-use NoDiscard;
 use UnitEnum;
 
 /**
@@ -62,7 +61,6 @@ final readonly class ImmutableBag implements Value
      * @param  ImmutableList<U>  $members
      * @return Success<self<U>>|Failure<KeyError>
      */
-    #[NoDiscard]
     public static function fromList(ImmutableList $members): Success|Failure
     {
         $held = [];
@@ -75,7 +73,6 @@ final readonly class ImmutableBag implements Value
             $once = ImmutableBagTally::once($item);
             $held[$key->value] = array_key_exists($key->value, $held) ? $held[$key->value]->plus($once) : $once;
         }
-
         return Success::of(self::holding($held));
     }
 
@@ -86,7 +83,6 @@ final readonly class ImmutableBag implements Value
      * @param  self<int>  $bag
      * @return Success<int>|Failure<SumError>
      */
-    #[NoDiscard]
     public static function sum(self $bag): Success|Failure
     {
         return ImmutableList::sum($bag->toList());
@@ -117,17 +113,14 @@ final readonly class ImmutableBag implements Value
      * @param  Added  $member
      * @return Success<self<T|Added>>|Failure<KeyError>
      */
-    #[NoDiscard]
     public function with(Value|UnitEnum|string|int $member): Success|Failure
     {
         $key = Key::of($member);
         if (! $key instanceof Success) {
             return $key;
         }
-
         $once = ImmutableBagTally::once($member);
         $tally = array_key_exists($key->value, $this->talliesByKey) ? $this->talliesByKey[$key->value]->plus($once) : $once;
-
         return Success::of(self::holding(array_replace($this->talliesByKey, [$key->value => $tally])));
     }
 
@@ -240,7 +233,6 @@ final readonly class ImmutableBag implements Value
      * @param  Closure(T): Result  $transform
      * @return Success<self<Result>>|Failure<KeyError>
      */
-    #[NoDiscard]
     public function map(Closure $transform): Success|Failure
     {
         return self::fromList($this->toList()->map($transform));
@@ -275,7 +267,6 @@ final readonly class ImmutableBag implements Value
      * @param  Closure(T): K  $keyOf
      * @return Success<ImmutableMap<K, self<T>>>|Failure<KeyError>
      */
-    #[NoDiscard]
     public function groupBy(Closure $keyOf): Success|Failure
     {
         // Grouping the keys the members are held under, not the members, so that each group is
@@ -287,7 +278,6 @@ final readonly class ImmutableBag implements Value
         if (! $groups instanceof Success) {
             return $groups;
         }
-
         return Success::of($groups->value->mapValues(fn (ImmutableList $keys): self => self::holding(
             array_combine($keys->items, array_map(fn (string $key): ImmutableBagTally => $this->talliesByKey[$key], $keys->items)),
         )));

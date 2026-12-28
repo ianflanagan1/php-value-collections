@@ -10,7 +10,6 @@ use IanFlanagan\PhpResultType\Success;
 use IanFlanagan\PhpResultType\Value;
 use IanFlanagan\PhpValueEquality\Key;
 use IanFlanagan\PhpValueEquality\KeyError;
-use NoDiscard;
 use UnitEnum;
 
 /**
@@ -58,7 +57,6 @@ final readonly class ImmutableSet implements Value
      * @param  ImmutableList<U>  $members
      * @return Success<self<U>>|Failure<KeyError>
      */
-    #[NoDiscard]
     public static function fromList(ImmutableList $members): Success|Failure
     {
         $held = [];
@@ -70,7 +68,6 @@ final readonly class ImmutableSet implements Value
 
             $held += [$key->value => $item];
         }
-
         return Success::of(self::holding($held));
     }
 
@@ -115,7 +112,6 @@ final readonly class ImmutableSet implements Value
      * @param  self<int>  $set
      * @return Success<int>|Failure<SumError>
      */
-    #[NoDiscard]
     public static function sum(self $set): Success|Failure
     {
         return ImmutableList::sum($set->toList());
@@ -142,14 +138,12 @@ final readonly class ImmutableSet implements Value
      * @param  Added  $member
      * @return Success<self<T|Added>>|Failure<KeyError>
      */
-    #[NoDiscard]
     public function with(Value|UnitEnum|string|int $member): Success|Failure
     {
         $key = Key::of($member);
         if (! $key instanceof Success) {
             return $key;
         }
-
         return Success::of(self::holding($this->membersByKey + [$key->value => $member]));
     }
 
@@ -295,7 +289,6 @@ final readonly class ImmutableSet implements Value
      * @param  Closure(T): Result  $transform
      * @return Success<self<Result>>|Failure<KeyError>
      */
-    #[NoDiscard]
     public function map(Closure $transform): Success|Failure
     {
         return self::fromList($this->toList()->map($transform));
@@ -328,7 +321,6 @@ final readonly class ImmutableSet implements Value
      * @param  Closure(T): K  $keyOf
      * @return Success<ImmutableMap<K, self<T>>>|Failure<KeyError>
      */
-    #[NoDiscard]
     public function groupBy(Closure $keyOf): Success|Failure
     {
         // Grouping the keys the members are held under, not the members, so that each group is
@@ -340,7 +332,6 @@ final readonly class ImmutableSet implements Value
         if (! $groups instanceof Success) {
             return $groups;
         }
-
         return Success::of($groups->value->mapValues(fn (ImmutableList $keys): self => self::holding(
             array_combine($keys->items, array_map(fn (string $key): Value|UnitEnum|string|int => $this->membersByKey[$key], $keys->items)),
         )));

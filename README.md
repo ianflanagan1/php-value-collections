@@ -39,7 +39,7 @@ $sold = ImmutableBag::fromList(ImmutableList::fromArray([$skuA, $skuB, $skuA]));
 - **No iteration, no array access.** None implements `Traversable`, `ArrayAccess` or `Countable`: a loop visits a list's `items`.
 - **Covariant.** An `ImmutableSet<Circle>` is an `ImmutableSet<Shape>`, and `ImmutableSet::empty()` is a set of anything.
 
-A member of a set or a bag, and a key of a map, is a value object, an enum case, a string or an integer, so PHPStan refuses an `ImmutableSet<DateTimeImmutable>` or a float member. A list's elements and a map's values are of any type. PHPStan doesn't see inside a value object, so a member may still hold something that has no key. The methods that put a member or a key in return a `Failure` holding the `KeyError` then, each marked `#[\NoDiscard]`: `fromList()`, `fromEntries()` and `with()`. The reads and `without()` can't fail: a value with no key equals no member, so `has()` is false, `count()` is 0, `get()` is null and `without()` returns the collection as it is.
+A member of a set or a bag, and a key of a map, is a value object, an enum case, a string or an integer, so PHPStan refuses an `ImmutableSet<DateTimeImmutable>` or a float member. A list's elements and a map's values are of any type. PHPStan doesn't see inside a value object, so a member may still hold something that has no key. The methods that put a member or a key in return a `Failure` holding the `KeyError` then: `fromList()`, `fromEntries()` and `with()`. The reads and `without()` can't fail: a value with no key equals no member, so `has()` is false, `count()` is 0, `get()` is null and `without()` returns the collection as it is.
 
 | | Built by, static | Views | Lookups | Changed copies |
 |---|---|---|---|---|

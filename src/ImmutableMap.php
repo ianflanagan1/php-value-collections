@@ -11,7 +11,6 @@ use IanFlanagan\PhpResultType\Success;
 use IanFlanagan\PhpResultType\Value;
 use IanFlanagan\PhpValueEquality\Key;
 use IanFlanagan\PhpValueEquality\KeyError;
-use NoDiscard;
 use UnitEnum;
 
 /**
@@ -64,7 +63,6 @@ final readonly class ImmutableMap implements Value
      * @param  ImmutableList<ImmutableMapEntry<NewK, NewV>>  $entries
      * @return Success<self<NewK, NewV>>|Failure<KeyError|ImmutableMapError>
      */
-    #[NoDiscard]
     public static function fromEntries(ImmutableList $entries): Success|Failure
     {
         $held = [];
@@ -80,7 +78,6 @@ final readonly class ImmutableMap implements Value
 
             $held[$key->value] = $item;
         }
-
         return Success::of(self::holding($held));
     }
 
@@ -97,7 +94,6 @@ final readonly class ImmutableMap implements Value
      * @param  Closure(T): NewK  $keyOf
      * @return Success<self<NewK, ImmutableList<T>>>|Failure<KeyError>
      */
-    #[NoDiscard]
     public static function fromListGroupedBy(ImmutableList $list, Closure $keyOf): Success|Failure
     {
         $keys = [];
@@ -112,7 +108,6 @@ final readonly class ImmutableMap implements Value
             $keys += [$key->value => $groupKey];
             $groups[$key->value][] = $item;
         }
-
         return Success::of(self::holding(array_combine(array_keys($keys), array_map(
             static fn (Value|UnitEnum|string|int $groupKey, array $group): ImmutableMapEntry => ImmutableMapEntry::of($groupKey, ImmutableList::fromArray($group)),
             $keys,
@@ -131,7 +126,6 @@ final readonly class ImmutableMap implements Value
      * @param  Closure(T): NewK  $keyOf
      * @return Success<self<NewK, T>>|Failure<KeyError|ImmutableMapError>
      */
-    #[NoDiscard]
     public static function fromListIndexedBy(ImmutableList $list, Closure $keyOf): Success|Failure
     {
         return self::fromEntries($list->map(
@@ -173,14 +167,12 @@ final readonly class ImmutableMap implements Value
      * @param  NewV  $value
      * @return Success<self<K|NewK, V|NewV>>|Failure<KeyError>
      */
-    #[NoDiscard]
     public function with(Value|UnitEnum|string|int $key, mixed $value): Success|Failure
     {
         $keyOfKey = Key::of($key);
         if (! $keyOfKey instanceof Success) {
             return $keyOfKey;
         }
-
         return Success::of(self::holding(array_replace($this->entriesByKey, [$keyOfKey->value => ImmutableMapEntry::of($key, $value)])));
     }
 
@@ -326,7 +318,6 @@ final readonly class ImmutableMap implements Value
      * @param  Closure(V): (Success<Result>|Failure<E>)  $transform
      * @return Success<self<K, Result>>|Failure<E>
      */
-    #[NoDiscard]
     public function mapValuesOrFail(Closure $transform): Success|Failure
     {
         $made = [];
@@ -338,7 +329,6 @@ final readonly class ImmutableMap implements Value
 
             $made[$key] = ImmutableMapEntry::of($entry->key, $result->value);
         }
-
         return Success::of(self::holding($made));
     }
 
