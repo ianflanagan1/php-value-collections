@@ -110,11 +110,17 @@ final readonly class ImmutableMap implements Value
             $groups[$key->value][] = $item;
         }
 
-        return Success::of(self::holding(array_combine(array_keys($keys), array_map(
-            static fn (Value|UnitEnum|string|int $groupKey, array $group): ImmutableMapEntry => ImmutableMapEntry::of($groupKey, ImmutableList::fromArray($group)),
-            $keys,
-            $groups,
-        ))));
+        return Success::of(self::holding(array_combine(
+            array_keys($keys),
+            array_map(
+                static fn (Value|UnitEnum|string|int $groupKey, array $group): ImmutableMapEntry => ImmutableMapEntry::of(
+                    $groupKey,
+                    ImmutableList::fromArray($group),
+                ),
+                $keys,
+                $groups,
+            ),
+        )));
     }
 
     /**
@@ -176,7 +182,10 @@ final readonly class ImmutableMap implements Value
             return $keyOfKey;
         }
 
-        return Success::of(self::holding(array_replace($this->entriesByKey, [$keyOfKey->value => ImmutableMapEntry::of($key, $value)])));
+        return Success::of(self::holding(array_replace(
+            $this->entriesByKey,
+            [$keyOfKey->value => ImmutableMapEntry::of($key, $value)],
+        )));
     }
 
     /**
@@ -212,7 +221,10 @@ final readonly class ImmutableMap implements Value
         $held = $this->entriesByKey;
         foreach ($other->entriesByKey as $key => $entry) {
             $held[$key] = array_key_exists($key, $this->entriesByKey)
-                ? ImmutableMapEntry::of($this->entriesByKey[$key]->key, $combine($this->entriesByKey[$key]->value, $entry->value))
+                ? ImmutableMapEntry::of(
+                    $this->entriesByKey[$key]->key,
+                    $combine($this->entriesByKey[$key]->value, $entry->value),
+                )
                 : $entry;
         }
 
@@ -259,7 +271,10 @@ final readonly class ImmutableMap implements Value
     {
         $passing = $this->filter($passes);
 
-        return ImmutablePartition::of($passing, self::holding(array_diff_key($this->entriesByKey, $passing->entriesByKey)));
+        return ImmutablePartition::of(
+            $passing,
+            self::holding(array_diff_key($this->entriesByKey, $passing->entriesByKey)),
+        );
     }
 
     /**
@@ -306,7 +321,10 @@ final readonly class ImmutableMap implements Value
     public function mapValues(Closure $transform): self
     {
         return self::holding(array_map(
-            static fn (ImmutableMapEntry $entry): ImmutableMapEntry => ImmutableMapEntry::of($entry->key, $transform($entry->value)),
+            static fn (ImmutableMapEntry $entry): ImmutableMapEntry => ImmutableMapEntry::of(
+                $entry->key,
+                $transform($entry->value),
+            ),
             $this->entriesByKey,
         ));
     }

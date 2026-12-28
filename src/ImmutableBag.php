@@ -177,7 +177,10 @@ final readonly class ImmutableBag implements Value
      */
     public function filter(Closure $passes): self
     {
-        return self::holding(array_filter($this->talliesByKey, static fn (ImmutableBagTally $tally): bool => $passes($tally->member)));
+        return self::holding(array_filter(
+            $this->talliesByKey,
+            static fn (ImmutableBagTally $tally): bool => $passes($tally->member),
+        ));
     }
 
     /**
@@ -191,7 +194,10 @@ final readonly class ImmutableBag implements Value
     {
         $passing = $this->filter($passes);
 
-        return ImmutablePartition::of($passing, self::holding(array_diff_key($this->talliesByKey, $passing->talliesByKey)));
+        return ImmutablePartition::of(
+            $passing,
+            self::holding(array_diff_key($this->talliesByKey, $passing->talliesByKey)),
+        );
     }
 
     /**
@@ -282,9 +288,12 @@ final readonly class ImmutableBag implements Value
             return $groups;
         }
 
-        return Success::of($groups->value->mapValues(fn (ImmutableList $keys): self => self::holding(
-            array_combine($keys->items, array_map(fn (string $key): ImmutableBagTally => $this->talliesByKey[$key], $keys->items)),
-        )));
+        return Success::of($groups->value->mapValues(
+            fn (ImmutableList $keys): self => self::holding(array_combine(
+                $keys->items,
+                array_map(fn (string $key): ImmutableBagTally => $this->talliesByKey[$key], $keys->items),
+            )),
+        ));
     }
 
     /**
@@ -322,7 +331,11 @@ final readonly class ImmutableBag implements Value
     public function toList(): ImmutableList
     {
         return ImmutableList::fromArray(array_merge(...array_values(array_map(
-            static fn (ImmutableBagTally $tally): array => array_pad(array: [], length: $tally->count, value: $tally->member),
+            static fn (ImmutableBagTally $tally): array => array_pad(
+                array: [],
+                length: $tally->count,
+                value: $tally->member,
+            ),
             $this->talliesByKey,
         ))));
     }

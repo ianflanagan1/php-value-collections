@@ -50,17 +50,28 @@ final class ImmutableBagTest extends TestCase
 
     public function test_a_bags_size_is_how_many_members_it_holds_counting_each_as_many_times_as_it_is_held(): void
     {
-        $this->assertSame(3, $this->bag([Sku::of('A1'), Sku::of('B2'), Sku::of('A1')])->size());
+        $this->assertSame(
+            3,
+            $this->bag([Sku::of('A1'), Sku::of('B2'), Sku::of('A1')])->size(),
+        );
         $this->assertSame(1, $this->bag([Sku::of('A1')])->size());
     }
 
     public function test_a_bag_counts_the_members_equal_to_the_one_asked_for_whichever_instances_they_are(): void
     {
         $held = Money::of(minorUnits: 500, currency: Currency::Eur);
-        $bag = $this->bag([$held, Money::of(minorUnits: 500, currency: Currency::Eur), Money::of(minorUnits: 500, currency: Currency::Usd)]);
+        $bag = $this->bag(
+            [$held, Money::of(minorUnits: 500, currency: Currency::Eur), Money::of(
+                minorUnits: 500,
+                currency: Currency::Usd,
+            )],
+        );
 
         $this->assertSame(2, $bag->count($held));
-        $this->assertSame(2, $bag->count(Money::of(minorUnits: 500, currency: Currency::Eur)));
+        $this->assertSame(
+            2,
+            $bag->count(Money::of(minorUnits: 500, currency: Currency::Eur)),
+        );
     }
 
     public function test_a_bag_holds_a_value_that_differs_from_each_member_no_times(): void
@@ -107,11 +118,26 @@ final class ImmutableBagTest extends TestCase
     {
         $bag = $this->bag([Sku::of('A1'), Sku::of('B2'), Sku::of('A1')]);
 
-        $this->assertFalse(Equality::equal($bag, $this->bag([Sku::of('A1'), Sku::of('B2')])));
-        $this->assertFalse(Equality::equal($bag, $this->bag([Sku::of('A1'), Sku::of('B2'), Sku::of('B2')])));
-        $this->assertFalse(Equality::equal($bag, $this->bag([Sku::of('A1'), Sku::of('C3'), Sku::of('A1')])));
-        $this->assertFalse(Equality::equal($bag, $this->bag([Sku::of('A1'), Sku::of('A1')])));
-        $this->assertFalse(Equality::equal($this->bag([1, 1]), $this->bag(['1', '1'])));
+        $this->assertFalse(Equality::equal(
+            $bag,
+            $this->bag([Sku::of('A1'), Sku::of('B2')]),
+        ));
+        $this->assertFalse(Equality::equal(
+            $bag,
+            $this->bag([Sku::of('A1'), Sku::of('B2'), Sku::of('B2')]),
+        ));
+        $this->assertFalse(Equality::equal(
+            $bag,
+            $this->bag([Sku::of('A1'), Sku::of('C3'), Sku::of('A1')]),
+        ));
+        $this->assertFalse(Equality::equal(
+            $bag,
+            $this->bag([Sku::of('A1'), Sku::of('A1')]),
+        ));
+        $this->assertFalse(Equality::equal(
+            $this->bag([1, 1]),
+            $this->bag(['1', '1']),
+        ));
     }
 
     public function test_a_bag_with_a_member_holds_it_once_more(): void
@@ -123,8 +149,14 @@ final class ImmutableBagTest extends TestCase
         $this->assertSame(2, $withHeld->count(Sku::of('A1')));
         $this->assertSame(3, $withHeld->size());
         $this->assertSame(1, $withNew->count(Sku::of('C3')));
-        EqualityAssertion::assertEqual([Sku::of('A1'), Sku::of('A1'), Sku::of('B2')], $withHeld->toList()->items);
-        EqualityAssertion::assertEqual([Sku::of('A1'), Sku::of('B2'), Sku::of('C3')], $withNew->toList()->items);
+        EqualityAssertion::assertEqual(
+            [Sku::of('A1'), Sku::of('A1'), Sku::of('B2')],
+            $withHeld->toList()->items,
+        );
+        EqualityAssertion::assertEqual(
+            [Sku::of('A1'), Sku::of('B2'), Sku::of('C3')],
+            $withNew->toList()->items,
+        );
     }
 
     public function test_adding_a_member_leaves_the_bag_it_was_added_to_as_it_was(): void
@@ -152,7 +184,10 @@ final class ImmutableBagTest extends TestCase
 
         $this->assertSame(1, $without->count(Sku::of('A1')));
         $this->assertSame(3, $without->size());
-        EqualityAssertion::assertEqual([Sku::of('A1'), Sku::of('B2'), Sku::of('C3')], $without->toList()->items);
+        EqualityAssertion::assertEqual(
+            [Sku::of('A1'), Sku::of('B2'), Sku::of('C3')],
+            $without->toList()->items,
+        );
         $this->assertSame(2, $bag->count(Sku::of('A1')));
     }
 
@@ -161,8 +196,14 @@ final class ImmutableBagTest extends TestCase
         $without = $this->bag([Sku::of('A1'), Sku::of('B2'), Sku::of('C3')])->without(Sku::of('B2'));
 
         $this->assertSame(0, $without->count(Sku::of('B2')));
-        EqualityAssertion::assertEqual($this->bag([Sku::of('A1'), Sku::of('C3')]), $without);
-        EqualityAssertion::assertEqual([Sku::of('A1'), Sku::of('C3')], $without->toList()->items);
+        EqualityAssertion::assertEqual(
+            $this->bag([Sku::of('A1'), Sku::of('C3')]),
+            $without,
+        );
+        EqualityAssertion::assertEqual(
+            [Sku::of('A1'), Sku::of('C3')],
+            $without->toList()->items,
+        );
     }
 
     public function test_a_bag_without_a_value_it_does_not_hold_equals_the_bag(): void
@@ -175,7 +216,9 @@ final class ImmutableBagTest extends TestCase
 
     public function test_a_bag_plus_another_holds_each_member_as_many_times_as_both_do_together(): void
     {
-        $sum = $this->bag([Sku::of('A1'), Sku::of('B2'), Sku::of('A1')])->plus($this->bag([Sku::of('C3'), Sku::of('A1'), Sku::of('C3')]));
+        $sum = $this->bag([Sku::of('A1'), Sku::of('B2'), Sku::of('A1')])->plus($this->bag(
+            [Sku::of('C3'), Sku::of('A1'), Sku::of('C3')],
+        ));
 
         $this->assertSame(3, $sum->count(Sku::of('A1')));
         $this->assertSame(1, $sum->count(Sku::of('B2')));
@@ -220,13 +263,18 @@ final class ImmutableBagTest extends TestCase
     {
         EqualityAssertion::assertEqual(
             Failure::of(KeyError::NotAValue),
-            ImmutableBag::fromList(ImmutableList::fromArray([Sku::of('A1'), Box::of(new DateTimeImmutable('2026-01-01'))])),
+            ImmutableBag::fromList(ImmutableList::fromArray(
+                [Sku::of('A1'), Box::of(new DateTimeImmutable('2026-01-01'))],
+            )),
         );
     }
 
     public function test_a_list_with_a_member_that_holds_a_float_that_is_not_a_number_makes_no_bag(): void
     {
-        EqualityAssertion::assertEqual(Failure::of(KeyError::NotANumber), ImmutableBag::fromList(ImmutableList::fromArray([Reading::of(level: 1.5), Reading::of(NAN)])));
+        EqualityAssertion::assertEqual(
+            Failure::of(KeyError::NotANumber),
+            ImmutableBag::fromList(ImmutableList::fromArray([Reading::of(level: 1.5), Reading::of(NAN)])),
+        );
     }
 
     public function test_a_bag_does_not_take_a_member_that_has_no_key(): void
@@ -234,7 +282,10 @@ final class ImmutableBagTest extends TestCase
         $bag = $this->bag([Reading::of(level: 1.5)]);
 
         EqualityAssertion::assertEqual(Failure::of(KeyError::NotANumber), $bag->with(Reading::of(NAN)));
-        EqualityAssertion::assertEqual(Failure::of(KeyError::NotAValue), $bag->with(Box::of(new DateTimeImmutable('2026-01-01'))));
+        EqualityAssertion::assertEqual(
+            Failure::of(KeyError::NotAValue),
+            $bag->with(Box::of(new DateTimeImmutable('2026-01-01'))),
+        );
         $this->assertSame(1, $bag->size());
     }
 
@@ -251,16 +302,28 @@ final class ImmutableBagTest extends TestCase
     {
         $filtered = $this->bag([5, 1, 4, 2])->filter(static fn (int $n): bool => $n > 1);
 
-        $this->assertSame([5, 4, 2], $filtered->toList()->items);
-        EqualityAssertion::assertEqual(ImmutableBag::empty(), $this->bag([1, 2])->filter(static fn (int $n): bool => $n > 9));
+        $this->assertSame(
+            [5, 4, 2],
+            $filtered->toList()->items,
+        );
+        EqualityAssertion::assertEqual(
+            ImmutableBag::empty(),
+            $this->bag([1, 2])->filter(static fn (int $n): bool => $n > 9),
+        );
     }
 
     public function test_a_bag_partitioned_gives_the_members_that_pass_and_the_rest(): void
     {
         $partition = $this->bag([5, 1, 4, 2])->partition(static fn (int $n): bool => $n > 2);
 
-        $this->assertSame([5, 4], $partition->passing->toList()->items);
-        $this->assertSame([1, 2], $partition->rest->toList()->items);
+        $this->assertSame(
+            [5, 4],
+            $partition->passing->toList()->items,
+        );
+        $this->assertSame(
+            [1, 2],
+            $partition->rest->toList()->items,
+        );
     }
 
     public function test_some_member_of_a_bag_passes_when_at_least_one_does(): void
@@ -281,23 +344,38 @@ final class ImmutableBagTest extends TestCase
     {
         $this->assertTrue($this->bag(['', 'a'])->some($this->hasText(...)));
         $this->assertTrue($this->bag(['b', 'a'])->every($this->hasText(...)));
-        $this->assertSame(['a'], $this->bag(['', 'a'])->filter($this->hasText(...))->toList()->items);
+        $this->assertSame(
+            ['a'],
+            $this->bag(['', 'a'])->filter($this->hasText(...))->toList()->items,
+        );
     }
 
     public function test_a_bag_filtered_or_partitioned_keeps_how_many_times_it_holds_each_member(): void
     {
         $partition = $this->bag([1, 2, 1, 2, 2])->partition(static fn (int $n): bool => $n > 1);
 
-        $this->assertSame([2, 2, 2], $partition->passing->toList()->items);
-        $this->assertSame([1, 1], $partition->rest->toList()->items);
-        EqualityAssertion::assertEqual($partition->passing, $this->bag([1, 2, 1, 2, 2])->filter(static fn (int $n): bool => $n > 1));
+        $this->assertSame(
+            [2, 2, 2],
+            $partition->passing->toList()->items,
+        );
+        $this->assertSame(
+            [1, 1],
+            $partition->rest->toList()->items,
+        );
+        EqualityAssertion::assertEqual(
+            $partition->passing,
+            $this->bag([1, 2, 1, 2, 2])->filter(static fn (int $n): bool => $n > 1),
+        );
     }
 
     public function test_a_bag_mapped_holds_a_result_as_many_times_as_members_give_it(): void
     {
         $mapped = $this->succeeded($this->bag([1, 2, 3, 3])->map(static fn (int $n): string => $n > 1 ? 'many' : 'one'));
 
-        $this->assertSame(['one', 'many', 'many', 'many'], $mapped->toList()->items);
+        $this->assertSame(
+            ['one', 'many', 'many', 'many'],
+            $mapped->toList()->items,
+        );
     }
 
     public function test_a_bag_mapped_to_a_value_with_no_key_is_a_failure(): void
@@ -312,26 +390,43 @@ final class ImmutableBagTest extends TestCase
     {
         $flat = $this->bag([1, 2, 1])->flatMap(fn (int $n): ImmutableBag => $this->bag([$n, $n + 1, $n + 1]));
 
-        EqualityAssertion::assertEqual($this->bag([1, 1, 2, 2, 2, 2, 2, 3, 3]), $flat);
+        EqualityAssertion::assertEqual(
+            $this->bag([1, 1, 2, 2, 2, 2, 2, 3, 3]),
+            $flat,
+        );
     }
 
     public function test_the_members_of_a_bag_that_pass_are_counted_as_many_times_as_it_holds_them(): void
     {
-        $this->assertSame(3, $this->bag([1, 2, 2, 3])->countWhere(static fn (int $n): bool => $n > 1));
+        $this->assertSame(
+            3,
+            $this->bag([1, 2, 2, 3])->countWhere(static fn (int $n): bool => $n > 1),
+        );
     }
 
     public function test_the_sum_of_a_bag_adds_each_member_as_many_times_as_it_holds_it(): void
     {
-        EqualityAssertion::assertEqual(Success::of(value: 7), ImmutableBag::sum($this->bag([1, 3, 3])));
+        EqualityAssertion::assertEqual(
+            Success::of(value: 7),
+            ImmutableBag::sum($this->bag([1, 3, 3])),
+        );
         EqualityAssertion::assertEqual(Success::of(value: 0), ImmutableBag::sum(ImmutableBag::empty()));
     }
 
     public function test_a_bag_grouped_is_a_map_from_each_key_to_the_bag_of_its_members(): void
     {
-        $groups = $this->succeeded($this->bag([3, 4, 5, 3])->groupBy(static fn (int $n): string => $n % 2 === 0 ? 'even' : 'odd'));
+        $groups = $this->succeeded($this->bag([3, 4, 5, 3])->groupBy(
+            static fn (int $n): string => $n % 2 === 0 ? 'even' : 'odd',
+        ));
 
-        $this->assertSame(['odd', 'even'], $groups->keys()->items);
-        EqualityAssertion::assertEqual([$this->bag([3, 3, 5]), $this->bag([4])], $groups->values()->items);
+        $this->assertSame(
+            ['odd', 'even'],
+            $groups->keys()->items,
+        );
+        EqualityAssertion::assertEqual(
+            [$this->bag([3, 3, 5]), $this->bag([4])],
+            $groups->values()->items,
+        );
     }
 
     public function test_a_bag_is_empty_when_it_holds_no_member(): void
@@ -344,8 +439,14 @@ final class ImmutableBagTest extends TestCase
     {
         $tallies = $this->bag(['b', 'a', 'b'])->tallies();
 
-        $this->assertSame(['b', 'a'], $tallies->map(static fn (ImmutableBagTally $tally): string => $tally->member)->items);
-        $this->assertSame([2, 1], $tallies->map(static fn (ImmutableBagTally $tally): int => $tally->count)->items);
+        $this->assertSame(
+            ['b', 'a'],
+            $tallies->map(static fn (ImmutableBagTally $tally): string => $tally->member)->items,
+        );
+        $this->assertSame(
+            [2, 1],
+            $tallies->map(static fn (ImmutableBagTally $tally): int => $tally->count)->items,
+        );
     }
 
     private function hasText(string $text, string ...$more): bool

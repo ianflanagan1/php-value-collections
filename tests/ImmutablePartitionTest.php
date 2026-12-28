@@ -21,6 +21,9 @@ final class ImmutablePartitionTest extends TestCase
 
     public function test_two_partitions_that_hold_equal_values_are_equal(): void
     {
-        EqualityAssertion::assertEqual(ImmutablePartition::of(ImmutableList::fromArray([1]), ImmutableList::fromArray([2])), ImmutablePartition::of(ImmutableList::fromArray([1]), ImmutableList::fromArray([2])));
+        EqualityAssertion::assertEqual(
+            ImmutablePartition::of(ImmutableList::fromArray([1]), ImmutableList::fromArray([2])),
+            ImmutablePartition::of(ImmutableList::fromArray([1]), ImmutableList::fromArray([2])),
+        );
     }
 }

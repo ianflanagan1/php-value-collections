@@ -246,7 +246,10 @@ final readonly class ImmutableSet implements Value
     {
         $passing = $this->filter($passes);
 
-        return ImmutablePartition::of($passing, self::holding(array_diff_key($this->membersByKey, $passing->membersByKey)));
+        return ImmutablePartition::of(
+            $passing,
+            self::holding(array_diff_key($this->membersByKey, $passing->membersByKey)),
+        );
     }
 
     /**
@@ -335,9 +338,12 @@ final readonly class ImmutableSet implements Value
             return $groups;
         }
 
-        return Success::of($groups->value->mapValues(fn (ImmutableList $keys): self => self::holding(
-            array_combine($keys->items, array_map(fn (string $key): Value|UnitEnum|string|int => $this->membersByKey[$key], $keys->items)),
-        )));
+        return Success::of($groups->value->mapValues(
+            fn (ImmutableList $keys): self => self::holding(array_combine(
+                $keys->items,
+                array_map(fn (string $key): Value|UnitEnum|string|int => $this->membersByKey[$key], $keys->items),
+            )),
+        ));
     }
 
     /**
