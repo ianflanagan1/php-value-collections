@@ -132,6 +132,8 @@ final class ImmutableBagTest extends TestCase
         $bag = $this->bag([Sku::of('A1')]);
 
         $with = $this->succeeded($bag->with(Sku::of('A1')));
+
+        $this->assertSame(2, $with->size());
         $this->assertSame(1, $bag->count(Sku::of('A1')));
         $this->assertSame(1, $bag->size());
     }

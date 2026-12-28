@@ -160,6 +160,8 @@ final class ImmutableMapTest extends TestCase
         $map = $this->map([ImmutableMapEntry::of(key: Sku::of('A1'), value: 3)]);
 
         $with = $this->succeeded($map->with(key: Sku::of('B2'), value: 5));
+
+        $this->assertSame(2, $with->size());
         $this->assertFalse($map->has(Sku::of('B2')));
         $this->assertSame(1, $map->size());
     }

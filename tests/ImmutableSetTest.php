@@ -152,6 +152,8 @@ final class ImmutableSetTest extends TestCase
         $set = $this->set([Sku::of('A1')]);
 
         $with = $this->succeeded($set->with(Sku::of('B2')));
+
+        $this->assertSame(2, $with->size());
         $this->assertFalse($set->has(Sku::of('B2')));
         EqualityAssertion::assertEqual([Sku::of('A1')], $set->toList()->items);
     }
