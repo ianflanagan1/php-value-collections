@@ -78,6 +78,7 @@ final readonly class ImmutableMap implements Value
 
             $held[$key->value] = $item;
         }
+
         return Success::of(self::holding($held));
     }
 
@@ -108,6 +109,7 @@ final readonly class ImmutableMap implements Value
             $keys += [$key->value => $groupKey];
             $groups[$key->value][] = $item;
         }
+
         return Success::of(self::holding(array_combine(array_keys($keys), array_map(
             static fn (Value|UnitEnum|string|int $groupKey, array $group): ImmutableMapEntry => ImmutableMapEntry::of($groupKey, ImmutableList::fromArray($group)),
             $keys,
@@ -173,6 +175,7 @@ final readonly class ImmutableMap implements Value
         if (! $keyOfKey instanceof Success) {
             return $keyOfKey;
         }
+
         return Success::of(self::holding(array_replace($this->entriesByKey, [$keyOfKey->value => ImmutableMapEntry::of($key, $value)])));
     }
 
@@ -329,6 +332,7 @@ final readonly class ImmutableMap implements Value
 
             $made[$key] = ImmutableMapEntry::of($entry->key, $result->value);
         }
+
         return Success::of(self::holding($made));
     }
 

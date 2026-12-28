@@ -73,6 +73,7 @@ final readonly class ImmutableBag implements Value
             $once = ImmutableBagTally::once($item);
             $held[$key->value] = array_key_exists($key->value, $held) ? $held[$key->value]->plus($once) : $once;
         }
+
         return Success::of(self::holding($held));
     }
 
@@ -119,8 +120,10 @@ final readonly class ImmutableBag implements Value
         if (! $key instanceof Success) {
             return $key;
         }
+
         $once = ImmutableBagTally::once($member);
         $tally = array_key_exists($key->value, $this->talliesByKey) ? $this->talliesByKey[$key->value]->plus($once) : $once;
+
         return Success::of(self::holding(array_replace($this->talliesByKey, [$key->value => $tally])));
     }
 
@@ -278,6 +281,7 @@ final readonly class ImmutableBag implements Value
         if (! $groups instanceof Success) {
             return $groups;
         }
+
         return Success::of($groups->value->mapValues(fn (ImmutableList $keys): self => self::holding(
             array_combine($keys->items, array_map(fn (string $key): ImmutableBagTally => $this->talliesByKey[$key], $keys->items)),
         )));

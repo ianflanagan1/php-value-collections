@@ -68,6 +68,7 @@ final readonly class ImmutableSet implements Value
 
             $held += [$key->value => $item];
         }
+
         return Success::of(self::holding($held));
     }
 
@@ -144,6 +145,7 @@ final readonly class ImmutableSet implements Value
         if (! $key instanceof Success) {
             return $key;
         }
+
         return Success::of(self::holding($this->membersByKey + [$key->value => $member]));
     }
 
@@ -332,6 +334,7 @@ final readonly class ImmutableSet implements Value
         if (! $groups instanceof Success) {
             return $groups;
         }
+
         return Success::of($groups->value->mapValues(fn (ImmutableList $keys): self => self::holding(
             array_combine($keys->items, array_map(fn (string $key): Value|UnitEnum|string|int => $this->membersByKey[$key], $keys->items)),
         )));

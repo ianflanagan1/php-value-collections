@@ -102,10 +102,12 @@ final readonly class ImmutableList implements Value
             $upperHalfSum += $item >> 32;
             $lowerHalfSum += $item & 0xFFFFFFFF;
         }
+
         $upperHalfSum += $lowerHalfSum >> 32;
         if ($upperHalfSum < -0x80000000 || $upperHalfSum > 0x7FFFFFFF) {
             return Failure::of(SumError::OutOfRange);
         }
+
         return Success::of(($upperHalfSum << 32) | ($lowerHalfSum & 0xFFFFFFFF));
     }
 
@@ -390,6 +392,7 @@ final readonly class ImmutableList implements Value
 
             $held += [$key->value => $item];
         }
+
         return Success::of(self::fromArray(array_values($held)));
     }
 
@@ -482,6 +485,7 @@ final readonly class ImmutableList implements Value
         if ($this->size() !== $right->size()) {
             return Failure::of(ImmutableListError::DifferentLengths);
         }
+
         return Success::of(self::fromArray(array_map(ImmutableListPair::of(...), $this->items, $right->items)));
     }
 
@@ -517,6 +521,7 @@ final readonly class ImmutableList implements Value
 
             $made[] = $result->value;
         }
+
         return Success::of(self::fromArray($made));
     }
 
@@ -555,6 +560,7 @@ final readonly class ImmutableList implements Value
                 return $built;
             }
         }
+
         return $built;
     }
 
