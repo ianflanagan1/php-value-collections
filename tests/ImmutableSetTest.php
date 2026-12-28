@@ -13,7 +13,7 @@ use IanFlanagan\PhpValueCollections\ImmutableBag;
 use IanFlanagan\PhpValueCollections\ImmutableList;
 use IanFlanagan\PhpValueCollections\ImmutableMap;
 use IanFlanagan\PhpValueCollections\ImmutableSet;
-use IanFlanagan\PhpValueCollections\Tests\Fixtures\Appointment;
+use IanFlanagan\PhpValueCollections\Tests\Fixtures\Box;
 use IanFlanagan\PhpValueCollections\Tests\Fixtures\Circle;
 use IanFlanagan\PhpValueCollections\Tests\Fixtures\Currency;
 use IanFlanagan\PhpValueCollections\Tests\Fixtures\Money;
@@ -295,11 +295,11 @@ final class ImmutableSetTest extends TestCase
     {
         EqualityAssertion::assertEqual(
             Failure::of(KeyError::NotAValue),
-            ImmutableSet::fromList(ImmutableList::fromArray([Appointment::at(new DateTimeImmutable('2026-01-01'))])),
+            ImmutableSet::fromList(ImmutableList::fromArray([Box::of(new DateTimeImmutable('2026-01-01'))])),
         );
         EqualityAssertion::assertEqual(
             Failure::of(KeyError::NotAValue),
-            ImmutableSet::fromList(ImmutableList::fromArray([Sku::of('A1'), Appointment::at(new DateTimeImmutable('2026-01-01'))])),
+            ImmutableSet::fromList(ImmutableList::fromArray([Sku::of('A1'), Box::of(new DateTimeImmutable('2026-01-01'))])),
         );
     }
 
@@ -313,7 +313,7 @@ final class ImmutableSetTest extends TestCase
         $set = $this->set([Reading::of(level: 1.5)]);
 
         EqualityAssertion::assertEqual(Failure::of(KeyError::NotANumber), $set->with(Reading::of(NAN)));
-        EqualityAssertion::assertEqual(Failure::of(KeyError::NotAValue), $set->with(Appointment::at(new DateTimeImmutable('2026-01-01'))));
+        EqualityAssertion::assertEqual(Failure::of(KeyError::NotAValue), $set->with(Box::of(new DateTimeImmutable('2026-01-01'))));
         $this->assertSame(1, $set->size());
     }
 
@@ -322,7 +322,7 @@ final class ImmutableSetTest extends TestCase
         $set = $this->set([Reading::of(level: 1.5)]);
 
         $this->assertFalse($set->has(Reading::of(NAN)));
-        $this->assertFalse($set->has(Appointment::at(new DateTimeImmutable('2026-01-01'))));
+        $this->assertFalse($set->has(Box::of(new DateTimeImmutable('2026-01-01'))));
     }
 
     public function test_a_set_without_a_value_that_has_no_key_equals_the_set(): void
@@ -330,7 +330,7 @@ final class ImmutableSetTest extends TestCase
         $set = $this->set([Reading::of(level: 1.5)]);
 
         EqualityAssertion::assertEqual($set, $set->without(Reading::of(NAN)));
-        EqualityAssertion::assertEqual($set, $set->without(Appointment::at(new DateTimeImmutable('2026-01-01'))));
+        EqualityAssertion::assertEqual($set, $set->without(Box::of(new DateTimeImmutable('2026-01-01'))));
     }
 
     public function test_a_set_filtered_holds_the_members_that_pass(): void

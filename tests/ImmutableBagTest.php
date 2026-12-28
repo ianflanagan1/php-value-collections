@@ -12,7 +12,7 @@ use IanFlanagan\PhpResultType\Value;
 use IanFlanagan\PhpValueCollections\ImmutableBag;
 use IanFlanagan\PhpValueCollections\ImmutableBagTally;
 use IanFlanagan\PhpValueCollections\ImmutableList;
-use IanFlanagan\PhpValueCollections\Tests\Fixtures\Appointment;
+use IanFlanagan\PhpValueCollections\Tests\Fixtures\Box;
 use IanFlanagan\PhpValueCollections\Tests\Fixtures\Circle;
 use IanFlanagan\PhpValueCollections\Tests\Fixtures\Currency;
 use IanFlanagan\PhpValueCollections\Tests\Fixtures\Money;
@@ -220,7 +220,7 @@ final class ImmutableBagTest extends TestCase
     {
         EqualityAssertion::assertEqual(
             Failure::of(KeyError::NotAValue),
-            ImmutableBag::fromList(ImmutableList::fromArray([Sku::of('A1'), Appointment::at(new DateTimeImmutable('2026-01-01'))])),
+            ImmutableBag::fromList(ImmutableList::fromArray([Sku::of('A1'), Box::of(new DateTimeImmutable('2026-01-01'))])),
         );
     }
 
@@ -234,7 +234,7 @@ final class ImmutableBagTest extends TestCase
         $bag = $this->bag([Reading::of(level: 1.5)]);
 
         EqualityAssertion::assertEqual(Failure::of(KeyError::NotANumber), $bag->with(Reading::of(NAN)));
-        EqualityAssertion::assertEqual(Failure::of(KeyError::NotAValue), $bag->with(Appointment::at(new DateTimeImmutable('2026-01-01'))));
+        EqualityAssertion::assertEqual(Failure::of(KeyError::NotAValue), $bag->with(Box::of(new DateTimeImmutable('2026-01-01'))));
         $this->assertSame(1, $bag->size());
     }
 
@@ -243,7 +243,7 @@ final class ImmutableBagTest extends TestCase
         $bag = $this->bag([Reading::of(level: 1.5)]);
 
         $this->assertSame(0, $bag->count(Reading::of(NAN)));
-        $this->assertSame(0, $bag->count(Appointment::at(new DateTimeImmutable('2026-01-01'))));
+        $this->assertSame(0, $bag->count(Box::of(new DateTimeImmutable('2026-01-01'))));
         EqualityAssertion::assertEqual($bag, $bag->without(Reading::of(NAN)));
     }
 

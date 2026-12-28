@@ -13,7 +13,7 @@ use IanFlanagan\PhpValueCollections\ImmutableList;
 use IanFlanagan\PhpValueCollections\ImmutableMap;
 use IanFlanagan\PhpValueCollections\ImmutableMapEntry;
 use IanFlanagan\PhpValueCollections\ImmutableMapError;
-use IanFlanagan\PhpValueCollections\Tests\Fixtures\Appointment;
+use IanFlanagan\PhpValueCollections\Tests\Fixtures\Box;
 use IanFlanagan\PhpValueCollections\Tests\Fixtures\Circle;
 use IanFlanagan\PhpValueCollections\Tests\Fixtures\Currency;
 use IanFlanagan\PhpValueCollections\Tests\Fixtures\Money;
@@ -226,7 +226,7 @@ final class ImmutableMapTest extends TestCase
     {
         EqualityAssertion::assertEqual(
             Failure::of(KeyError::NotAValue),
-            ImmutableMap::fromEntries(ImmutableList::fromArray([ImmutableMapEntry::of(key: Sku::of('A1'), value: 3), ImmutableMapEntry::of(key: Appointment::at(new DateTimeImmutable('2026-01-01')), value: 5)])),
+            ImmutableMap::fromEntries(ImmutableList::fromArray([ImmutableMapEntry::of(key: Sku::of('A1'), value: 3), ImmutableMapEntry::of(key: Box::of(new DateTimeImmutable('2026-01-01')), value: 5)])),
         );
     }
 
@@ -240,7 +240,7 @@ final class ImmutableMapTest extends TestCase
         $map = $this->map([ImmutableMapEntry::of(Reading::of(level: 1.5), 'low')]);
 
         EqualityAssertion::assertEqual(Failure::of(KeyError::NotANumber), $map->with(Reading::of(NAN), 'none'));
-        EqualityAssertion::assertEqual(Failure::of(KeyError::NotAValue), $map->with(Appointment::at(new DateTimeImmutable('2026-01-01')), 'booked'));
+        EqualityAssertion::assertEqual(Failure::of(KeyError::NotAValue), $map->with(Box::of(new DateTimeImmutable('2026-01-01')), 'booked'));
         $this->assertSame(1, $map->size());
     }
 
@@ -250,7 +250,7 @@ final class ImmutableMapTest extends TestCase
 
         $this->assertFalse($map->has(Reading::of(NAN)));
         $this->assertNull($map->get(Reading::of(NAN)));
-        $this->assertFalse($map->has(Appointment::at(new DateTimeImmutable('2026-01-01'))));
+        $this->assertFalse($map->has(Box::of(new DateTimeImmutable('2026-01-01'))));
         EqualityAssertion::assertEqual($map, $map->without(Reading::of(NAN)));
     }
 
