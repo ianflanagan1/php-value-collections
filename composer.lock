@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5012f2da7565533e8cbb2271317e2e7f",
+    "content-hash": "555bf9a70c9d4c82041734d4cae3f411",
     "packages": [
         {
             "name": "ianflanagan1/php-result-type",
@@ -12,7 +12,7 @@
             "dist": {
                 "type": "path",
                 "url": "/Users/ian/projects/php/php-result-type",
-                "reference": "02c1cd429c466c306a595119562593c44534e72b"
+                "reference": "86a3e5eb531574e865e3909eab93eeacf748a77b"
             },
             "require": {
                 "php": "^8.5"
@@ -45,7 +45,7 @@
             "dist": {
                 "type": "path",
                 "url": "/Users/ian/projects/php/php-test-only",
-                "reference": "db0a80190dcc8b0c80184194d2b102b63609f7cc"
+                "reference": "58d369303b8c0904da1ee1121b55af3424b8dfb7"
             },
             "require": {
                 "php": "^8.5"
@@ -623,7 +623,7 @@
             "dist": {
                 "type": "path",
                 "url": "/Users/ian/projects/php/presets/php-preset-ianf-strict-2",
-                "reference": "3150b67234e5630d3f71501f1344b2f1ea333551"
+                "reference": "6a7400f822f02a3ccb90120abe144c1b7606c889"
             },
             "require": {
                 "ianflanagan1/phpstan-no-array-casts-of-objects": "^0.1",
@@ -691,12 +691,12 @@
             }
         },
         {
-            "name": "ianflanagan1/phpstan-exemptions",
+            "name": "ianflanagan1/php-rule-exemptions",
             "version": "dev-main",
             "dist": {
                 "type": "path",
-                "url": "/Users/ian/projects/php/phpstan-exemptions",
-                "reference": "172ff7ed7c4b0596f65d77fd704f3251657a6efa"
+                "url": "/Users/ian/projects/php/php-rule-exemptions",
+                "reference": "84d405780cd041391756422040436636d9f31c32"
             },
             "require": {
                 "php": "^8.3",
@@ -704,7 +704,8 @@
             },
             "require-dev": {
                 "laravel/pint": "^1.32",
-                "phpunit/phpunit": "^12.5"
+                "phpunit/phpunit": "^12.5",
+                "rector/rector": "^2.8"
             },
             "type": "library",
             "extra": {
@@ -714,12 +715,12 @@
             },
             "autoload": {
                 "psr-4": {
-                    "IanFlanagan\\PhpstanExemptions\\": "src/"
+                    "IanFlanagan\\PhpRuleExemptions\\": "src/"
                 }
             },
             "autoload-dev": {
                 "psr-4": {
-                    "IanFlanagan\\PhpstanExemptions\\Tests\\": "tests/"
+                    "IanFlanagan\\PhpRuleExemptions\\Tests\\": "tests/"
                 },
                 "classmap": [
                     "tests/data/"
@@ -733,10 +734,12 @@
                     "name": "Ian Flanagan"
                 }
             ],
-            "description": "One form of exemption list for custom PHPStan rules: which declarations a rule doesn't report on, why, and where that holds",
+            "description": "One form of exemption list for custom PHPStan and Rector rules: which declarations a rule leaves alone, why, and where that holds",
             "keywords": [
                 "phpstan",
                 "phpstan-rule",
+                "rector",
+                "rector-rule",
                 "static analysis"
             ],
             "transport-options": {
@@ -1231,10 +1234,10 @@
             "dist": {
                 "type": "path",
                 "url": "/Users/ian/projects/php/phpstan-rules/no-clock-reads",
-                "reference": "768ea57fd7804add1ccc8303aa081f0234342120"
+                "reference": "c0a24236119e45afafc50620dbc86cd49d830cd7"
             },
             "require": {
-                "ianflanagan1/phpstan-exemptions": "^0.1@dev",
+                "ianflanagan1/php-rule-exemptions": "^0.1@dev",
                 "ianflanagan1/phpstan-name-bans": "^0.1@dev",
                 "php": "^8.3",
                 "phpstan/phpstan": "^2.4"
