@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "1ec47db7d9c9b4fd5f473064c1f6cfbc",
+    "content-hash": "4a5f1fc93cb84f1f65ca1a552673f312",
     "packages": [
         {
             "name": "ianflanagan1/php-result-type",
@@ -12,10 +12,11 @@
             "dist": {
                 "type": "path",
                 "url": "/Users/ian/projects/php/php-result-type",
-                "reference": "dbc63fcc06cb887f2ecf997b8bc4a4b42e4d9cb7"
+                "reference": "4982f2b7c4f12b9c7d696fa78a012f3574ea6568"
             },
             "require": {
-                "php": "^8.5"
+                "php": "^8.5",
+                "php-64bit": "^8.5"
             },
             "require-dev": {
                 "ianflanagan1/php-preset-ianf-strict-2": "dev-main"
@@ -45,7 +46,7 @@
             "dist": {
                 "type": "path",
                 "url": "/Users/ian/projects/php/php-test-only",
-                "reference": "a650d246757693c83b974b48066cfdf57d02ab5e"
+                "reference": "6d48240c5d576dca2adf4c619660a8871e0c2f05"
             },
             "require": {
                 "php": "^8.5"
@@ -78,7 +79,7 @@
             "dist": {
                 "type": "path",
                 "url": "/Users/ian/projects/php/php-value-equality",
-                "reference": "a53232121bd4a76e594723be0d36367f55b10639"
+                "reference": "fd329247c3f75f7b016fa8b7cef115d97d5c1579"
             },
             "require": {
                 "ianflanagan1/php-result-type": "dev-main",
@@ -1026,7 +1027,7 @@
             "dist": {
                 "type": "path",
                 "url": "/Users/ian/projects/php/presets/php-preset-ianf-strict-2",
-                "reference": "07421fc4de7a287897dad0df00b5c26516819a47"
+                "reference": "b4da507c1ea2c7b01d5cbd210316229ea31a39e1"
             },
             "require": {
                 "friendsofphp/php-cs-fixer": "3.95.33",
@@ -10301,7 +10302,8 @@
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
-        "php": "^8.5"
+        "php": "^8.5",
+        "php-64bit": "^8.5"
     },
     "platform-dev": {},
     "plugin-api-version": "2.11.0"
