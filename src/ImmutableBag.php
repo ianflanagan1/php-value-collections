@@ -178,8 +178,8 @@ final readonly class ImmutableBag implements Value
     public function filter(Closure $passes): self
     {
         return self::holding(array_filter(
-            $this->talliesByKey,
-            static fn (ImmutableBagTally $tally): bool => $passes($tally->member),
+            array: $this->talliesByKey,
+            callback: static fn (ImmutableBagTally $tally): bool => $passes($tally->member),
         ));
     }
 
@@ -195,8 +195,8 @@ final readonly class ImmutableBag implements Value
         $passing = $this->filter($passes);
 
         return ImmutablePartition::of(
-            $passing,
-            self::holding(array_diff_key($this->talliesByKey, $passing->talliesByKey)),
+            passing: $passing,
+            rest: self::holding(array_diff_key($this->talliesByKey, $passing->talliesByKey)),
         );
     }
 
@@ -281,8 +281,8 @@ final readonly class ImmutableBag implements Value
         // Grouping the keys the members are held under, not the members, so that each group is
         // built from what is already keyed.
         $groups = ImmutableMap::fromListGroupedBy(
-            ImmutableList::fromArray(array_keys($this->talliesByKey)),
-            fn (string $key): Value|UnitEnum|string|int => $keyOf($this->talliesByKey[$key]->member),
+            list: ImmutableList::fromArray(array_keys($this->talliesByKey)),
+            keyOf: fn (string $key): Value|UnitEnum|string|int => $keyOf($this->talliesByKey[$key]->member),
         );
         if (! $groups instanceof Success) {
             return $groups;
@@ -290,8 +290,8 @@ final readonly class ImmutableBag implements Value
 
         return Success::of($groups->value->mapValues(
             fn (ImmutableList $keys): self => self::holding(array_combine(
-                $keys->items,
-                array_map(fn (string $key): ImmutableBagTally => $this->talliesByKey[$key], $keys->items),
+                keys: $keys->items,
+                values: array_map(fn (string $key): ImmutableBagTally => $this->talliesByKey[$key], $keys->items),
             )),
         ));
     }
@@ -331,12 +331,12 @@ final readonly class ImmutableBag implements Value
     public function toList(): ImmutableList
     {
         return ImmutableList::fromArray(array_merge(...array_values(array_map(
-            static fn (ImmutableBagTally $tally): array => array_pad(
+            callback: static fn (ImmutableBagTally $tally): array => array_pad(
                 array: [],
                 length: $tally->count,
                 value: $tally->member,
             ),
-            $this->talliesByKey,
+            array: $this->talliesByKey,
         ))));
     }
 

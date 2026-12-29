@@ -59,8 +59,8 @@ final class ImmutableBagTallyTest extends TestCase
     public function test_two_tallies_of_equal_members_and_the_same_count_are_equal(): void
     {
         EqualityAssertion::assertEqual(
-            ImmutableBagTally::once(Sku::of('A1'))->plus(ImmutableBagTally::once(Sku::of('A1'))),
-            ImmutableBagTally::once(Sku::of('A1'))->plus(ImmutableBagTally::once(Sku::of('A1'))),
+            expected: ImmutableBagTally::once(Sku::of('A1'))->plus(ImmutableBagTally::once(Sku::of('A1'))),
+            actual: ImmutableBagTally::once(Sku::of('A1'))->plus(ImmutableBagTally::once(Sku::of('A1'))),
         );
     }
 

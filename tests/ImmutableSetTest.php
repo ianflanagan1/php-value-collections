@@ -40,7 +40,7 @@ final class ImmutableSetTest extends TestCase
 
     public function test_a_set_from_an_empty_list_equals_the_empty_set(): void
     {
-        EqualityAssertion::assertEqual(ImmutableSet::empty(), $this->set(members: []));
+        EqualityAssertion::assertEqual(ImmutableSet::empty(), $this->set([]));
     }
 
     public function test_a_set_from_a_list_holds_each_element(): void
@@ -68,7 +68,7 @@ final class ImmutableSetTest extends TestCase
         $this->assertFalse($set->has(Money::of(minorUnits: 501, currency: Currency::Eur)));
         $this->assertFalse($set->has(Money::of(minorUnits: 500, currency: Currency::Usd)));
         $this->assertFalse($set->has(Price::of(minorUnits: 500, currency: Currency::Eur)));
-        $this->assertFalse($set->has(member: 500));
+        $this->assertFalse($set->has(500));
     }
 
     public function test_a_set_tells_a_string_of_digits_from_the_integer_and_from_another_spelling_of_the_number(): void
@@ -77,7 +77,7 @@ final class ImmutableSetTest extends TestCase
 
         $this->assertTrue($set->has('42'));
         $this->assertTrue($set->has('007'));
-        $this->assertFalse($set->has(member: 42));
+        $this->assertFalse($set->has(42));
         $this->assertFalse($set->has('7'));
         $this->assertFalse($set->has('042'));
         $this->assertSame(
@@ -102,7 +102,7 @@ final class ImmutableSetTest extends TestCase
         $this->assertTrue($set->has(Currency::Eur));
         $this->assertTrue($set->has(Unit::Each));
         $this->assertTrue($set->has('EUR'));
-        $this->assertTrue($set->has(member: 7));
+        $this->assertTrue($set->has(7));
         $this->assertFalse($set->has(Currency::Usd));
         $this->assertFalse($set->has('7'));
     }
@@ -113,16 +113,16 @@ final class ImmutableSetTest extends TestCase
 
         $this->assertSame(3, $set->size());
         EqualityAssertion::assertEqual(
-            [Sku::of('A1'), Sku::of('B2'), Sku::of('C3')],
-            $set->toList()->items,
+            expected: [Sku::of('A1'), Sku::of('B2'), Sku::of('C3')],
+            actual: $set->toList()->items,
         );
     }
 
     public function test_a_set_lists_its_members_in_the_order_they_were_added(): void
     {
         EqualityAssertion::assertEqual(
-            [Sku::of('C3'), Sku::of('A1'), Sku::of('B2')],
-            $this->set([Sku::of('C3'), Sku::of('A1'), Sku::of('B2')])->toList()->items,
+            expected: [Sku::of('C3'), Sku::of('A1'), Sku::of('B2')],
+            actual: $this->set([Sku::of('C3'), Sku::of('A1'), Sku::of('B2')])->toList()->items,
         );
         $this->assertSame(
             [3, 1, 2],
@@ -133,29 +133,29 @@ final class ImmutableSetTest extends TestCase
     public function test_two_sets_with_the_same_members_are_equal_in_whatever_order_each_was_filled(): void
     {
         EqualityAssertion::assertEqual(
-            $this->set([Sku::of('A1'), Sku::of('B2'), Sku::of('C3')]),
-            $this->set([Sku::of('C3'), Sku::of('A1'), Sku::of('B2'), Sku::of('A1')]),
+            expected: $this->set([Sku::of('A1'), Sku::of('B2'), Sku::of('C3')]),
+            actual: $this->set([Sku::of('C3'), Sku::of('A1'), Sku::of('B2'), Sku::of('A1')]),
         );
     }
 
     public function test_two_sets_that_differ_in_one_member_differ(): void
     {
         $this->assertFalse(Equality::equal(
-            $this->set([Sku::of('A1'), Sku::of('B2')]),
-            $this->set([Sku::of('A1'), Sku::of('C3')]),
+            a: $this->set([Sku::of('A1'), Sku::of('B2')]),
+            b: $this->set([Sku::of('A1'), Sku::of('C3')]),
         ));
         $this->assertFalse(Equality::equal(
-            $this->set([Sku::of('A1'), Sku::of('B2')]),
-            $this->set([Sku::of('A1')]),
+            a: $this->set([Sku::of('A1'), Sku::of('B2')]),
+            b: $this->set([Sku::of('A1')]),
         ));
         $this->assertFalse(Equality::equal(
-            $this->set([Sku::of('A1')]),
-            $this->set([Sku::of('A1'), Sku::of('B2')]),
+            a: $this->set([Sku::of('A1')]),
+            b: $this->set([Sku::of('A1'), Sku::of('B2')]),
         ));
         $this->assertFalse(Equality::equal($this->set([1]), $this->set(['1'])));
         $this->assertFalse(Equality::equal(
-            $this->set([Money::of(minorUnits: 500, currency: Currency::Eur)]),
-            $this->set([Price::of(minorUnits: 500, currency: Currency::Eur)]),
+            a: $this->set([Money::of(minorUnits: 500, currency: Currency::Eur)]),
+            b: $this->set([Price::of(minorUnits: 500, currency: Currency::Eur)]),
         ));
     }
 
@@ -166,8 +166,8 @@ final class ImmutableSetTest extends TestCase
         $with = $this->succeeded($set->with(Sku::of('C3')));
         $this->assertTrue($with->has(Sku::of('C3')));
         EqualityAssertion::assertEqual(
-            [Sku::of('A1'), Sku::of('B2'), Sku::of('C3')],
-            $with->toList()->items,
+            expected: [Sku::of('A1'), Sku::of('B2'), Sku::of('C3')],
+            actual: $with->toList()->items,
         );
     }
 
@@ -189,8 +189,8 @@ final class ImmutableSetTest extends TestCase
         $with = $this->succeeded($set->with(Sku::of('A1')));
         EqualityAssertion::assertEqual($set, $with);
         EqualityAssertion::assertEqual(
-            [Sku::of('A1'), Sku::of('B2'), Sku::of('C3')],
-            $with->toList()->items,
+            expected: [Sku::of('A1'), Sku::of('B2'), Sku::of('C3')],
+            actual: $with->toList()->items,
         );
     }
 
@@ -208,8 +208,8 @@ final class ImmutableSetTest extends TestCase
 
         $this->assertFalse($without->has(Sku::of('B2')));
         EqualityAssertion::assertEqual(
-            [Sku::of('A1'), Sku::of('C3')],
-            $without->toList()->items,
+            expected: [Sku::of('A1'), Sku::of('C3')],
+            actual: $without->toList()->items,
         );
     }
 
@@ -239,8 +239,8 @@ final class ImmutableSetTest extends TestCase
         ));
 
         EqualityAssertion::assertEqual(
-            [Sku::of('A1'), Sku::of('B2'), Sku::of('C3'), Sku::of('D4')],
-            $union->toList()->items,
+            expected: [Sku::of('A1'), Sku::of('B2'), Sku::of('C3'), Sku::of('D4')],
+            actual: $union->toList()->items,
         );
     }
 
@@ -254,10 +254,10 @@ final class ImmutableSetTest extends TestCase
 
     public function test_the_union_of_sets_of_two_variants_is_a_set_of_their_sealed_union(): void
     {
-        $shapes = $this->set([Circle::of(size: 3)])->union($this->set([Square::of(size: 3)]));
+        $shapes = $this->set([Circle::of(3)])->union($this->set([Square::of(3)]));
 
         $this->assertSame(2, $this->sizeOfShapes($shapes));
-        $this->assertSame(1, $this->sizeOfShapes($this->set([Circle::of(size: 3)])));
+        $this->assertSame(1, $this->sizeOfShapes($this->set([Circle::of(3)])));
         $this->assertSame(0, $this->sizeOfShapes(ImmutableSet::empty()));
     }
 
@@ -268,16 +268,16 @@ final class ImmutableSetTest extends TestCase
         ));
 
         EqualityAssertion::assertEqual(
-            [Sku::of('A1'), Sku::of('C3')],
-            $intersection->toList()->items,
+            expected: [Sku::of('A1'), Sku::of('C3')],
+            actual: $intersection->toList()->items,
         );
     }
 
     public function test_the_intersection_of_two_sets_with_no_member_in_common_is_the_empty_set(): void
     {
         EqualityAssertion::assertEqual(
-            ImmutableSet::empty(),
-            $this->set([Sku::of('A1')])->intersection($this->set([Sku::of('B2')])),
+            expected: ImmutableSet::empty(),
+            actual: $this->set([Sku::of('A1')])->intersection($this->set([Sku::of('B2')])),
         );
         EqualityAssertion::assertEqual(ImmutableSet::empty(), $this->set([1])->intersection($this->set(['1'])));
     }
@@ -289,8 +289,8 @@ final class ImmutableSetTest extends TestCase
         ));
 
         EqualityAssertion::assertEqual(
-            [Sku::of('A1'), Sku::of('C3')],
-            $difference->toList()->items,
+            expected: [Sku::of('A1'), Sku::of('C3')],
+            actual: $difference->toList()->items,
         );
     }
 
@@ -323,23 +323,23 @@ final class ImmutableSetTest extends TestCase
 
         $this->assertSame(3, $set->size());
         EqualityAssertion::assertEqual(
-            [Sku::of('B2'), Sku::of('A1'), Sku::of('C3')],
-            $set->toList()->items,
+            expected: [Sku::of('B2'), Sku::of('A1'), Sku::of('C3')],
+            actual: $set->toList()->items,
         );
     }
 
     public function test_a_set_from_the_keys_of_a_map_holds_each_in_the_order_they_were_added(): void
     {
         $map = $this->succeeded(ImmutableMap::fromListIndexedBy(
-            ImmutableList::fromArray(['B2', 'A1']),
-            static fn (string $text): Sku => Sku::of($text),
+            list: ImmutableList::fromArray(['B2', 'A1']),
+            keyOf: static fn (string $text): Sku => Sku::of($text),
         ));
 
         $keys = ImmutableSet::fromKeys($map);
 
         EqualityAssertion::assertEqual(
-            [Sku::of('B2'), Sku::of('A1')],
-            $keys->toList()->items,
+            expected: [Sku::of('B2'), Sku::of('A1')],
+            actual: $keys->toList()->items,
         );
         $this->assertTrue($keys->has(Sku::of('A1')));
         EqualityAssertion::assertEqual(ImmutableSet::empty(), ImmutableSet::fromKeys(ImmutableMap::empty()));
@@ -353,12 +353,12 @@ final class ImmutableSetTest extends TestCase
     public function test_a_list_with_a_member_that_holds_an_object_that_is_no_value_makes_no_set(): void
     {
         EqualityAssertion::assertEqual(
-            Failure::of(KeyError::NotAValue),
-            ImmutableSet::fromList(ImmutableList::fromArray([Box::of(new DateTimeImmutable('2026-01-01'))])),
+            expected: Failure::of(KeyError::NotAValue),
+            actual: ImmutableSet::fromList(ImmutableList::fromArray([Box::of(new DateTimeImmutable('2026-01-01'))])),
         );
         EqualityAssertion::assertEqual(
-            Failure::of(KeyError::NotAValue),
-            ImmutableSet::fromList(ImmutableList::fromArray(
+            expected: Failure::of(KeyError::NotAValue),
+            actual: ImmutableSet::fromList(ImmutableList::fromArray(
                 [Sku::of('A1'), Box::of(new DateTimeImmutable('2026-01-01'))],
             )),
         );
@@ -367,26 +367,26 @@ final class ImmutableSetTest extends TestCase
     public function test_a_list_with_a_member_that_holds_a_float_that_is_not_a_number_makes_no_set(): void
     {
         EqualityAssertion::assertEqual(
-            Failure::of(KeyError::NotANumber),
-            ImmutableSet::fromList(ImmutableList::fromArray([Reading::of(level: 1.5), Reading::of(NAN)])),
+            expected: Failure::of(KeyError::NotANumber),
+            actual: ImmutableSet::fromList(ImmutableList::fromArray([Reading::of(1.5), Reading::of(NAN)])),
         );
     }
 
     public function test_a_set_does_not_take_a_member_that_has_no_key(): void
     {
-        $set = $this->set([Reading::of(level: 1.5)]);
+        $set = $this->set([Reading::of(1.5)]);
 
         EqualityAssertion::assertEqual(Failure::of(KeyError::NotANumber), $set->with(Reading::of(NAN)));
         EqualityAssertion::assertEqual(
-            Failure::of(KeyError::NotAValue),
-            $set->with(Box::of(new DateTimeImmutable('2026-01-01'))),
+            expected: Failure::of(KeyError::NotAValue),
+            actual: $set->with(Box::of(new DateTimeImmutable('2026-01-01'))),
         );
         $this->assertSame(1, $set->size());
     }
 
     public function test_a_set_does_not_have_a_value_that_has_no_key_since_it_equals_no_member(): void
     {
-        $set = $this->set([Reading::of(level: 1.5)]);
+        $set = $this->set([Reading::of(1.5)]);
 
         $this->assertFalse($set->has(Reading::of(NAN)));
         $this->assertFalse($set->has(Box::of(new DateTimeImmutable('2026-01-01'))));
@@ -394,7 +394,7 @@ final class ImmutableSetTest extends TestCase
 
     public function test_a_set_without_a_value_that_has_no_key_equals_the_set(): void
     {
-        $set = $this->set([Reading::of(level: 1.5)]);
+        $set = $this->set([Reading::of(1.5)]);
 
         EqualityAssertion::assertEqual($set, $set->without(Reading::of(NAN)));
         EqualityAssertion::assertEqual($set, $set->without(Box::of(new DateTimeImmutable('2026-01-01'))));
@@ -409,8 +409,8 @@ final class ImmutableSetTest extends TestCase
             $filtered->toList()->items,
         );
         EqualityAssertion::assertEqual(
-            ImmutableSet::empty(),
-            $this->set([1, 2])->filter(static fn (int $n): bool => $n > 9),
+            expected: ImmutableSet::empty(),
+            actual: $this->set([1, 2])->filter(static fn (int $n): bool => $n > 9),
         );
     }
 
@@ -465,8 +465,8 @@ final class ImmutableSetTest extends TestCase
     public function test_a_set_mapped_to_a_value_with_no_key_is_a_failure(): void
     {
         EqualityAssertion::assertEqual(
-            Failure::of(KeyError::NotANumber),
-            $this->set([1])->map(static fn (int $n): Reading => Reading::of(NAN)),
+            expected: Failure::of(KeyError::NotANumber),
+            actual: $this->set([1])->map(static fn (int $n): Reading => Reading::of(NAN)),
         );
     }
 
@@ -492,10 +492,10 @@ final class ImmutableSetTest extends TestCase
     public function test_the_sum_of_a_set_is_the_total_of_its_members(): void
     {
         EqualityAssertion::assertEqual(
-            Success::of(value: 6),
-            ImmutableSet::sum($this->set([1, 2, 3])),
+            expected: Success::of(6),
+            actual: ImmutableSet::sum($this->set([1, 2, 3])),
         );
-        EqualityAssertion::assertEqual(Success::of(value: 0), ImmutableSet::sum(ImmutableSet::empty()));
+        EqualityAssertion::assertEqual(Success::of(0), ImmutableSet::sum(ImmutableSet::empty()));
     }
 
     public function test_a_set_grouped_is_a_map_from_each_key_to_the_set_of_its_members(): void
@@ -505,20 +505,20 @@ final class ImmutableSetTest extends TestCase
         ));
 
         EqualityAssertion::assertEqual(
-            [Sku::of('odd'), Sku::of('even')],
-            $groups->keys()->items,
+            expected: [Sku::of('odd'), Sku::of('even')],
+            actual: $groups->keys()->items,
         );
         EqualityAssertion::assertEqual(
-            [$this->set([3, 5]), $this->set([4])],
-            $groups->values()->items,
+            expected: [$this->set([3, 5]), $this->set([4])],
+            actual: $groups->values()->items,
         );
     }
 
     public function test_a_set_grouped_by_a_key_with_no_key_of_its_own_is_a_failure(): void
     {
         EqualityAssertion::assertEqual(
-            Failure::of(KeyError::NotANumber),
-            $this->set([1])->groupBy(static fn (int $n): Reading => Reading::of(NAN)),
+            expected: Failure::of(KeyError::NotANumber),
+            actual: $this->set([1])->groupBy(static fn (int $n): Reading => Reading::of(NAN)),
         );
     }
 

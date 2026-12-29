@@ -45,7 +45,7 @@ final readonly class ImmutableSet implements Value
      */
     public static function empty(): self
     {
-        return self::holding(membersByKey: []);
+        return self::holding([]);
     }
 
     /**
@@ -84,8 +84,8 @@ final readonly class ImmutableSet implements Value
     public static function fromBag(ImmutableBag $bag): self
     {
         return self::holding(array_map(
-            static fn (ImmutableBagTally $tally): Value|UnitEnum|string|int => $tally->member,
-            $bag->talliesByKey,
+            callback: static fn (ImmutableBagTally $tally): Value|UnitEnum|string|int => $tally->member,
+            array: $bag->talliesByKey,
         ));
     }
 
@@ -101,8 +101,8 @@ final readonly class ImmutableSet implements Value
     public static function fromKeys(ImmutableMap $map): self
     {
         return self::holding(array_map(
-            static fn (ImmutableMapEntry $entry): Value|UnitEnum|string|int => $entry->key,
-            $map->entriesByKey,
+            callback: static fn (ImmutableMapEntry $entry): Value|UnitEnum|string|int => $entry->key,
+            array: $map->entriesByKey,
         ));
     }
 
@@ -247,8 +247,8 @@ final readonly class ImmutableSet implements Value
         $passing = $this->filter($passes);
 
         return ImmutablePartition::of(
-            $passing,
-            self::holding(array_diff_key($this->membersByKey, $passing->membersByKey)),
+            passing: $passing,
+            rest: self::holding(array_diff_key($this->membersByKey, $passing->membersByKey)),
         );
     }
 
@@ -331,8 +331,8 @@ final readonly class ImmutableSet implements Value
         // Grouping the keys the members are held under, not the members, so that each group is
         // built from what is already keyed.
         $groups = ImmutableMap::fromListGroupedBy(
-            ImmutableList::fromArray(array_keys($this->membersByKey)),
-            fn (string $key): Value|UnitEnum|string|int => $keyOf($this->membersByKey[$key]),
+            list: ImmutableList::fromArray(array_keys($this->membersByKey)),
+            keyOf: fn (string $key): Value|UnitEnum|string|int => $keyOf($this->membersByKey[$key]),
         );
         if (! $groups instanceof Success) {
             return $groups;
@@ -340,8 +340,8 @@ final readonly class ImmutableSet implements Value
 
         return Success::of($groups->value->mapValues(
             fn (ImmutableList $keys): self => self::holding(array_combine(
-                $keys->items,
-                array_map(fn (string $key): Value|UnitEnum|string|int => $this->membersByKey[$key], $keys->items),
+                keys: $keys->items,
+                values: array_map(fn (string $key): Value|UnitEnum|string|int => $this->membersByKey[$key], $keys->items),
             )),
         ));
     }

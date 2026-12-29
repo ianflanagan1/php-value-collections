@@ -21,8 +21,8 @@ final class ImmutableListPairTest extends TestCase
     public function test_two_pairs_that_hold_equal_values_are_equal(): void
     {
         EqualityAssertion::assertEqual(
-            ImmutableListPair::of(left: 1, right: 'a'),
-            ImmutableListPair::of(left: 1, right: 'a'),
+            expected: ImmutableListPair::of(left: 1, right: 'a'),
+            actual: ImmutableListPair::of(left: 1, right: 'a'),
         );
     }
 }

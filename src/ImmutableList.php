@@ -42,7 +42,7 @@ final readonly class ImmutableList implements Value
      */
     public static function empty(): self
     {
-        return self::fromArray(items: []);
+        return self::fromArray([]);
     }
 
     /**
@@ -70,8 +70,8 @@ final readonly class ImmutableList implements Value
     public static function generate(int $count, Closure $make): self
     {
         return self::fromArray(array_map(
-            $make,
-            array_keys(array_fill(start_index: 0, count: $count, value: null)),
+            callback: $make,
+            array: array_keys(array_fill(start_index: 0, count: $count, value: null)),
         ));
     }
 
@@ -295,8 +295,8 @@ final readonly class ImmutableList implements Value
     public function flatMap(Closure $transform): self
     {
         return self::fromArray(array_merge(...array_map(
-            static fn (mixed $element): array => $transform($element)->items,
-            $this->items,
+            callback: static fn (mixed $element): array => $transform($element)->items,
+            array: $this->items,
         )));
     }
 
@@ -324,8 +324,8 @@ final readonly class ImmutableList implements Value
         $passing = array_filter($this->items, $passes);
 
         return ImmutablePartition::of(
-            self::fromArray(array_values($passing)),
-            self::fromArray(array_values(array_diff_key($this->items, $passing))),
+            passing: self::fromArray(array_values($passing)),
+            rest: self::fromArray(array_values(array_diff_key($this->items, $passing))),
         );
     }
 
@@ -450,8 +450,8 @@ final readonly class ImmutableList implements Value
     public function sortByDescending(Closure $keyOf): self
     {
         return $this->sorted(
-            $keyOf,
-            static fn (int|string $a, int|string $b): int => self::order($b, $a),
+            keyOf: $keyOf,
+            compare: static fn (int|string $a, int|string $b): int => self::order($b, $a),
         );
     }
 
@@ -465,8 +465,8 @@ final readonly class ImmutableList implements Value
     public function chunk(int $length): self
     {
         return self::fromArray(array_map(
-            self::fromArray(...),
-            array_chunk($this->items, $length),
+            callback: self::fromArray(...),
+            array: array_chunk($this->items, $length),
         ));
     }
 
@@ -675,8 +675,8 @@ final readonly class ImmutableList implements Value
         $keys = array_map($keyOf, $this->items);
         $positions = array_keys($this->items);
         usort(
-            $positions,
-            static fn (int $a, int $b): int => $compare($keys[$a], $keys[$b]),
+            array: $positions,
+            callback: static fn (int $a, int $b): int => $compare($keys[$a], $keys[$b]),
         );
 
         return self::fromArray(array_map(fn (int $position): mixed => $this->items[$position], $positions));

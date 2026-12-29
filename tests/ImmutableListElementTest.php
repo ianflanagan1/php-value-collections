@@ -21,8 +21,8 @@ final class ImmutableListElementTest extends TestCase
     public function test_two_list_elements_that_hold_equal_values_are_equal(): void
     {
         EqualityAssertion::assertEqual(
-            ImmutableListElement::of(position: 2, element: 'a'),
-            ImmutableListElement::of(position: 2, element: 'a'),
+            expected: ImmutableListElement::of(position: 2, element: 'a'),
+            actual: ImmutableListElement::of(position: 2, element: 'a'),
         );
     }
 }
