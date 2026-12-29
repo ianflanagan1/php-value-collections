@@ -328,20 +328,25 @@ final readonly class ImmutableSet implements Value
      */
     public function groupBy(Closure $keyOf): Success|Failure
     {
-        // Grouping the keys the members are held under, not the members, so that each group is
-        // built from what is already keyed.
+        // Grouping each member with the key it is held under, so that each group is built from
+        // what is already keyed.
         $result = ImmutableMap::fromListGroupedBy(
-            list: ImmutableList::fromArray(array_keys($this->membersByKey)),
-            keyOf: fn (int|string $key): Value|UnitEnum|string|int => $keyOf($this->membersByKey[$key]),
+            list: ImmutableList::fromArray(array_map(
+                ImmutableMapEntry::of(...),
+                array_keys($this->membersByKey),
+                $this->membersByKey,
+            )),
+            keyOf: static fn (ImmutableMapEntry $entry): Value|UnitEnum|string|int => $keyOf($entry->value),
         );
         if (! $result instanceof Success) {
             return $result;
         }
 
         return Success::of($result->value->mapValues(
-            fn (ImmutableList $keys): self => self::holding(array_combine(
-                keys: $keys->items,
-                values: array_map(fn (int|string $key): Value|UnitEnum|string|int => $this->membersByKey[$key], $keys->items),
+            static fn (ImmutableList $entries): self => self::holding(array_column(
+                array: $entries->items,
+                column_key: 'value',
+                index_key: 'key',
             )),
         ));
     }

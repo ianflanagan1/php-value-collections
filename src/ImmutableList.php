@@ -696,13 +696,15 @@ final readonly class ImmutableList implements Value
      */
     private function sorted(Closure $keyOf, Closure $compare): self
     {
-        $keys = array_map($keyOf, $this->items);
-        $positions = array_keys($this->items);
+        $keyed = array_map(
+            callback: static fn (mixed $item): array => ['key' => $keyOf($item), 'item' => $item],
+            array: $this->items,
+        );
         usort(
-            array: $positions,
-            callback: static fn (int $a, int $b): int => $compare($keys[$a], $keys[$b]),
+            array: $keyed,
+            callback: static fn (array $a, array $b): int => $compare($a['key'], $b['key']),
         );
 
-        return self::fromArray(array_map(fn (int $position): mixed => $this->items[$position], $positions));
+        return self::fromArray(array_column($keyed, 'item'));
     }
 }

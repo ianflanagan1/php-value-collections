@@ -280,20 +280,25 @@ final readonly class ImmutableBag implements Value
      */
     public function groupBy(Closure $keyOf): Success|Failure
     {
-        // Grouping the keys the members are held under, not the members, so that each group is
-        // built from what is already keyed.
+        // Grouping each member with the key it is held under, so that each group is built from
+        // what is already keyed.
         $result = ImmutableMap::fromListGroupedBy(
-            list: ImmutableList::fromArray(array_keys($this->talliesByKey)),
-            keyOf: fn (int|string $key): Value|UnitEnum|string|int => $keyOf($this->talliesByKey[$key]->member),
+            list: ImmutableList::fromArray(array_map(
+                ImmutableMapEntry::of(...),
+                array_keys($this->talliesByKey),
+                $this->talliesByKey,
+            )),
+            keyOf: static fn (ImmutableMapEntry $entry): Value|UnitEnum|string|int => $keyOf($entry->value->member),
         );
         if (! $result instanceof Success) {
             return $result;
         }
 
         return Success::of($result->value->mapValues(
-            fn (ImmutableList $keys): self => self::holding(array_combine(
-                keys: $keys->items,
-                values: array_map(fn (int|string $key): ImmutableBagTally => $this->talliesByKey[$key], $keys->items),
+            static fn (ImmutableList $entries): self => self::holding(array_column(
+                array: $entries->items,
+                column_key: 'value',
+                index_key: 'key',
             )),
         ));
     }
