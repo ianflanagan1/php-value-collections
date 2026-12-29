@@ -71,7 +71,11 @@ final readonly class ImmutableList implements Value
     {
         return self::fromArray(array_map(
             callback: $make,
-            array: array_keys(array_fill(start_index: 0, count: $count, value: null)),
+            array: array_keys(array_fill(
+                start_index: 0,
+                count: $count,
+                value: null,
+            )),
         ));
     }
 
@@ -182,7 +186,11 @@ final readonly class ImmutableList implements Value
      */
     public function take(int $count): self
     {
-        return self::fromArray(array_slice(array: $this->items, offset: 0, length: $count));
+        return self::fromArray(array_slice(
+            array: $this->items,
+            offset: 0,
+            length: $count,
+        ));
     }
 
     /**
@@ -480,7 +488,11 @@ final readonly class ImmutableList implements Value
     {
         return self::fromArray(array_map(
             ImmutableListPair::of(...),
-            array_slice(array: $this->items, offset: 0, length: -1),
+            array_slice(
+                array: $this->items,
+                offset: 0,
+                length: -1,
+            ),
             array_slice(array: $this->items, offset: 1),
         ));
     }
@@ -499,7 +511,11 @@ final readonly class ImmutableList implements Value
             return Failure::of(ImmutableListError::DifferentLengths);
         }
 
-        return Success::of(self::fromArray(array_map(ImmutableListPair::of(...), $this->items, $right->items)));
+        return Success::of(self::fromArray(array_map(
+            ImmutableListPair::of(...),
+            $this->items,
+            $right->items,
+        )));
     }
 
     /**
@@ -510,7 +526,11 @@ final readonly class ImmutableList implements Value
      */
     public function indexed(): self
     {
-        return self::fromArray(array_map(ImmutableListElement::of(...), array_keys($this->items), $this->items));
+        return self::fromArray(array_map(
+            ImmutableListElement::of(...),
+            array_keys($this->items),
+            $this->items,
+        ));
     }
 
     /**
@@ -550,7 +570,11 @@ final readonly class ImmutableList implements Value
      */
     public function fold(mixed $seed, Closure $step): mixed
     {
-        return array_reduce($this->items, $step, $seed);
+        return array_reduce(
+            array: $this->items,
+            callback: $step,
+            initial: $seed,
+        );
     }
 
     /**
