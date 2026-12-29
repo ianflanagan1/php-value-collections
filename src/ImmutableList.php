@@ -472,10 +472,7 @@ final readonly class ImmutableList implements Value
      */
     public function chunk(int $length): self
     {
-        return self::fromArray(array_map(
-            callback: self::fromArray(...),
-            array: array_chunk($this->items, $length),
-        ));
+        return self::fromArray(array_chunk($this->items, $length))->map(self::fromArray(...));
     }
 
     /**
