@@ -174,7 +174,7 @@ final readonly class ImmutableList implements Value
      */
     public function reverse(): self
     {
-        return self::fromArray(array_reverse($this->items));
+        return self::fromArray(array_reverse(array: $this->items, preserve_keys: false));
     }
 
     /**
@@ -228,7 +228,11 @@ final readonly class ImmutableList implements Value
      */
     public function drop(int $count): self
     {
-        return self::fromArray(array_slice($this->items, $count));
+        return self::fromArray(array_slice(
+            array: $this->items,
+            offset: $count,
+            preserve_keys: false,
+        ));
     }
 
     /**
@@ -472,7 +476,11 @@ final readonly class ImmutableList implements Value
      */
     public function chunk(int $length): self
     {
-        return self::fromArray(array_chunk($this->items, $length))->map(self::fromArray(...));
+        return self::fromArray(array_chunk(
+            array: $this->items,
+            length: $length,
+            preserve_keys: false,
+        ))->map(self::fromArray(...));
     }
 
     /**
@@ -490,7 +498,7 @@ final readonly class ImmutableList implements Value
                 offset: 0,
                 length: -1,
             ),
-            array_slice(array: $this->items, offset: 1),
+            $this->drop(1)->items,
         ));
     }
 
