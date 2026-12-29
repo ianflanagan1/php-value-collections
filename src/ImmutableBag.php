@@ -10,6 +10,7 @@ use IanFlanagan\PhpResultType\Success;
 use IanFlanagan\PhpResultType\Value;
 use IanFlanagan\PhpValueEquality\Key;
 use IanFlanagan\PhpValueEquality\KeyError;
+use OverflowException;
 use UnitEnum;
 
 /**
@@ -304,11 +305,15 @@ final readonly class ImmutableBag implements Value
     }
 
     /**
-     * How many members the bag holds, counting each as many times as it is held.
+     * How many members the bag holds, counting each as many times as it is held. More
+     * than PHP_INT_MAX of them, which only a bag added to itself over and over holds, is thrown as
+     * an OverflowException.
      */
     public function size(): int
     {
-        return array_sum(array_map(static fn (ImmutableBagTally $tally): int => $tally->count, $this->talliesByKey));
+        $size = array_sum(array_map(static fn (ImmutableBagTally $tally): int => $tally->count, $this->talliesByKey));
+
+        return is_int($size) ? $size : throw new OverflowException('The bag holds more members than an int can count.');
     }
 
     /**

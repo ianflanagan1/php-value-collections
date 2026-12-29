@@ -23,6 +23,7 @@ use IanFlanagan\PhpValueCollections\Tests\Fixtures\Square;
 use IanFlanagan\PhpValueEquality\Equality;
 use IanFlanagan\PhpValueEquality\KeyError;
 use IanFlanagan\PhpValueEquality\Testing\EqualityAssertion;
+use OverflowException;
 use PHPUnit\Framework\TestCase;
 use UnitEnum;
 
@@ -55,6 +56,18 @@ final class ImmutableBagTest extends TestCase
             $this->bag([Sku::of('A1'), Sku::of('B2'), Sku::of('A1')])->size(),
         );
         $this->assertSame(1, $this->bag([Sku::of('A1')])->size());
+    }
+
+    public function test_a_size_that_no_int_can_hold_is_refused(): void
+    {
+        $bag = $this->bag(['a', 'b']);
+        for ($doubled = 0; $doubled < 62; $doubled++) {
+            $bag = $bag->plus($bag);
+        }
+
+        $this->expectExceptionObject(new OverflowException('The bag holds more members than an int can count.'));
+
+        $this->fail("The size was {$bag->size()}.");
     }
 
     public function test_a_bag_counts_the_members_equal_to_the_one_asked_for_whichever_instances_they_are(): void
