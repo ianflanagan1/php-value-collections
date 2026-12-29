@@ -34,7 +34,7 @@ use UnitEnum;
 final readonly class ImmutableMap implements Value
 {
     /**
-     * @param  array<string, ImmutableMapEntry<K, V>>  $entriesByKey  Each entry under the key of its key, as
+     * @param  array<int|string, ImmutableMapEntry<K, V>>  $entriesByKey  Each entry under the key of its key, as
      *                                                                Key::of() gives it, in the order the
      *                                                                keys were added. Read the entries with
      *                                                                entries().
@@ -404,7 +404,7 @@ final readonly class ImmutableMap implements Value
      * What the empty map holds. PHPStan reads no entry type from a bare [] where an argument
      * should say one, and reads it from this return type.
      *
-     * @return array<string, ImmutableMapEntry<never, never>>
+     * @return array<int|string, ImmutableMapEntry<never, never>>
      */
     private static function noEntries(): array
     {
@@ -418,7 +418,7 @@ final readonly class ImmutableMap implements Value
      * @template NewK of Value|UnitEnum|string|int
      * @template NewV
      *
-     * @param  array<string, ImmutableMapEntry<NewK, NewV>>  $entriesByKey
+     * @param  array<int|string, ImmutableMapEntry<NewK, NewV>>  $entriesByKey
      * @return self<NewK, NewV>
      */
     private static function holding(array $entriesByKey): self

@@ -32,7 +32,7 @@ use UnitEnum;
 final readonly class ImmutableBag implements Value
 {
     /**
-     * @param  array<string, ImmutableBagTally<T>>  $talliesByKey  Each member, with how many times the bag
+     * @param  array<int|string, ImmutableBagTally<T>>  $talliesByKey  Each member, with how many times the bag
      *                                                             holds it, under the member's key, as
      *                                                             Key::of() gives it, in the order the
      *                                                             members were first added. Read the members
@@ -284,7 +284,7 @@ final readonly class ImmutableBag implements Value
         // built from what is already keyed.
         $result = ImmutableMap::fromListGroupedBy(
             list: ImmutableList::fromArray(array_keys($this->talliesByKey)),
-            keyOf: fn (string $key): Value|UnitEnum|string|int => $keyOf($this->talliesByKey[$key]->member),
+            keyOf: fn (int|string $key): Value|UnitEnum|string|int => $keyOf($this->talliesByKey[$key]->member),
         );
         if (! $result instanceof Success) {
             return $result;
@@ -293,7 +293,7 @@ final readonly class ImmutableBag implements Value
         return Success::of($result->value->mapValues(
             fn (ImmutableList $keys): self => self::holding(array_combine(
                 keys: $keys->items,
-                values: array_map(fn (string $key): ImmutableBagTally => $this->talliesByKey[$key], $keys->items),
+                values: array_map(fn (int|string $key): ImmutableBagTally => $this->talliesByKey[$key], $keys->items),
             )),
         ));
     }
@@ -346,7 +346,7 @@ final readonly class ImmutableBag implements Value
      * What the empty bag holds. PHPStan reads no member type from a bare [] where an argument
      * should say one, and reads it from this return type.
      *
-     * @return array<string, ImmutableBagTally<never>>
+     * @return array<int|string, ImmutableBagTally<never>>
      */
     private static function noTallies(): array
     {
@@ -359,7 +359,7 @@ final readonly class ImmutableBag implements Value
      *
      * @template U of Value|UnitEnum|string|int
      *
-     * @param  array<string, ImmutableBagTally<U>>  $talliesByKey
+     * @param  array<int|string, ImmutableBagTally<U>>  $talliesByKey
      * @return self<U>
      */
     private static function holding(array $talliesByKey): self

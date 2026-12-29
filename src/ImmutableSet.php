@@ -30,7 +30,7 @@ use UnitEnum;
 final readonly class ImmutableSet implements Value
 {
     /**
-     * @param  array<string, T>  $membersByKey  Each member under its key, as Key::of() gives it,
+     * @param  array<int|string, T>  $membersByKey  Each member under its key, as Key::of() gives it,
      *                                          in the order the members were added. Read the
      *                                          members with toList().
      */
@@ -332,7 +332,7 @@ final readonly class ImmutableSet implements Value
         // built from what is already keyed.
         $result = ImmutableMap::fromListGroupedBy(
             list: ImmutableList::fromArray(array_keys($this->membersByKey)),
-            keyOf: fn (string $key): Value|UnitEnum|string|int => $keyOf($this->membersByKey[$key]),
+            keyOf: fn (int|string $key): Value|UnitEnum|string|int => $keyOf($this->membersByKey[$key]),
         );
         if (! $result instanceof Success) {
             return $result;
@@ -341,7 +341,7 @@ final readonly class ImmutableSet implements Value
         return Success::of($result->value->mapValues(
             fn (ImmutableList $keys): self => self::holding(array_combine(
                 keys: $keys->items,
-                values: array_map(fn (string $key): Value|UnitEnum|string|int => $this->membersByKey[$key], $keys->items),
+                values: array_map(fn (int|string $key): Value|UnitEnum|string|int => $this->membersByKey[$key], $keys->items),
             )),
         ));
     }
@@ -378,7 +378,7 @@ final readonly class ImmutableSet implements Value
      *
      * @template U of Value|UnitEnum|string|int
      *
-     * @param  array<string, U>  $membersByKey
+     * @param  array<int|string, U>  $membersByKey
      * @return self<U>
      */
     private static function holding(array $membersByKey): self
