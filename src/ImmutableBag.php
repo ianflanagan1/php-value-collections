@@ -342,14 +342,16 @@ final readonly class ImmutableBag implements Value
      */
     public function toList(): ImmutableList
     {
-        return ImmutableList::fromArray(array_merge(...array_values(array_map(
+        $repeated = array_values(array_map(
             callback: static fn (ImmutableBagTally $tally): array => array_pad(
                 array: [],
                 length: $tally->count,
                 value: $tally->member,
             ),
             array: $this->talliesByKey,
-        ))));
+        ));
+
+        return ImmutableList::fromArray(array_merge(...$repeated));
     }
 
     /**

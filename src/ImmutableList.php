@@ -306,10 +306,9 @@ final readonly class ImmutableList implements Value
      */
     public function flatMap(Closure $transform): self
     {
-        return self::fromArray(array_merge(...array_map(
-            callback: static fn (mixed $element): array => $transform($element)->items,
-            array: $this->items,
-        )));
+        $parts = array_map(static fn (mixed $element): array => $transform($element)->items, $this->items);
+
+        return self::fromArray(array_merge(...$parts));
     }
 
     /**
