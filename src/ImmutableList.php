@@ -275,9 +275,9 @@ final readonly class ImmutableList implements Value
     {
         $made = [];
         foreach ($this->items as $item) {
-            $result = $transform($item);
-            if ($result !== null) {
-                $made[] = $result;
+            $mapped = $transform($item);
+            if ($mapped !== null) {
+                $made[] = $mapped;
             }
         }
 
@@ -388,12 +388,12 @@ final readonly class ImmutableList implements Value
     {
         $held = [];
         foreach ($this->items as $item) {
-            $key = Key::of($keyOf($item));
-            if (! $key instanceof Success) {
-                return $key;
+            $result = Key::of($keyOf($item));
+            if (! $result instanceof Success) {
+                return $result;
             }
 
-            $held += [$key->value => $item];
+            $held += [$result->value => $item];
         }
 
         return Success::of(self::fromArray(array_values($held)));
@@ -566,15 +566,15 @@ final readonly class ImmutableList implements Value
      */
     public function foldOrFail(Value|UnitEnum|array|string|int|float|bool|null $seed, Closure $step): Success|Failure
     {
-        $built = Success::of($seed);
+        $result = Success::of($seed);
         foreach ($this->items as $item) {
-            $built = $step($built->value, $item);
-            if (! $built instanceof Success) {
-                return $built;
+            $result = $step($result->value, $item);
+            if (! $result instanceof Success) {
+                return $result;
             }
         }
 
-        return $built;
+        return $result;
     }
 
     /**

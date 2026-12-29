@@ -65,13 +65,13 @@ final readonly class ImmutableBag implements Value
     {
         $held = [];
         foreach ($members->items as $item) {
-            $key = Key::of($item);
-            if (! $key instanceof Success) {
-                return $key;
+            $result = Key::of($item);
+            if (! $result instanceof Success) {
+                return $result;
             }
 
             $once = ImmutableBagTally::once($item);
-            $held[$key->value] = array_key_exists($key->value, $held) ? $held[$key->value]->plus($once) : $once;
+            $held[$result->value] = array_key_exists($result->value, $held) ? $held[$result->value]->plus($once) : $once;
         }
 
         return Success::of(self::holding($held));
@@ -97,12 +97,12 @@ final readonly class ImmutableBag implements Value
      */
     public function count(Value|UnitEnum|string|int $member): int
     {
-        $key = Key::of($member);
-        if (! $key instanceof Success || ! array_key_exists($key->value, $this->talliesByKey)) {
+        $result = Key::of($member);
+        if (! $result instanceof Success || ! array_key_exists($result->value, $this->talliesByKey)) {
             return 0;
         }
 
-        return $this->talliesByKey[$key->value]->count;
+        return $this->talliesByKey[$result->value]->count;
     }
 
     /**
@@ -116,15 +116,17 @@ final readonly class ImmutableBag implements Value
      */
     public function with(Value|UnitEnum|string|int $member): Success|Failure
     {
-        $key = Key::of($member);
-        if (! $key instanceof Success) {
-            return $key;
+        $result = Key::of($member);
+        if (! $result instanceof Success) {
+            return $result;
         }
 
         $once = ImmutableBagTally::once($member);
-        $tally = array_key_exists($key->value, $this->talliesByKey) ? $this->talliesByKey[$key->value]->plus($once) : $once;
+        $tally = array_key_exists($result->value, $this->talliesByKey) ? $this->talliesByKey[$result->value]->plus(
+            $once,
+        ) : $once;
 
-        return Success::of(self::holding(array_replace($this->talliesByKey, [$key->value => $tally])));
+        return Success::of(self::holding(array_replace($this->talliesByKey, [$result->value => $tally])));
     }
 
     /**
@@ -136,17 +138,17 @@ final readonly class ImmutableBag implements Value
      */
     public function without(Value|UnitEnum|string|int $member): self
     {
-        $key = Key::of($member);
-        if (! $key instanceof Success || ! array_key_exists($key->value, $this->talliesByKey)) {
+        $result = Key::of($member);
+        if (! $result instanceof Success || ! array_key_exists($result->value, $this->talliesByKey)) {
             return $this;
         }
 
-        $fewer = $this->talliesByKey[$key->value]->oneFewer();
+        $fewer = $this->talliesByKey[$result->value]->oneFewer();
         if ($fewer === null) {
-            return self::holding(array_diff_key($this->talliesByKey, [$key->value => $member]));
+            return self::holding(array_diff_key($this->talliesByKey, [$result->value => $member]));
         }
 
-        return self::holding(array_replace($this->talliesByKey, [$key->value => $fewer]));
+        return self::holding(array_replace($this->talliesByKey, [$result->value => $fewer]));
     }
 
     /**
@@ -280,15 +282,15 @@ final readonly class ImmutableBag implements Value
     {
         // Grouping the keys the members are held under, not the members, so that each group is
         // built from what is already keyed.
-        $groups = ImmutableMap::fromListGroupedBy(
+        $result = ImmutableMap::fromListGroupedBy(
             list: ImmutableList::fromArray(array_keys($this->talliesByKey)),
             keyOf: fn (string $key): Value|UnitEnum|string|int => $keyOf($this->talliesByKey[$key]->member),
         );
-        if (! $groups instanceof Success) {
-            return $groups;
+        if (! $result instanceof Success) {
+            return $result;
         }
 
-        return Success::of($groups->value->mapValues(
+        return Success::of($result->value->mapValues(
             fn (ImmutableList $keys): self => self::holding(array_combine(
                 keys: $keys->items,
                 values: array_map(fn (string $key): ImmutableBagTally => $this->talliesByKey[$key], $keys->items),

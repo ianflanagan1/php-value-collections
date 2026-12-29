@@ -61,12 +61,12 @@ final readonly class ImmutableSet implements Value
     {
         $held = [];
         foreach ($members->items as $item) {
-            $key = Key::of($item);
-            if (! $key instanceof Success) {
-                return $key;
+            $result = Key::of($item);
+            if (! $result instanceof Success) {
+                return $result;
             }
 
-            $held += [$key->value => $item];
+            $held += [$result->value => $item];
         }
 
         return Success::of(self::holding($held));
@@ -125,9 +125,9 @@ final readonly class ImmutableSet implements Value
      */
     public function has(Value|UnitEnum|string|int $member): bool
     {
-        $key = Key::of($member);
+        $result = Key::of($member);
 
-        return $key instanceof Success && array_key_exists($key->value, $this->membersByKey);
+        return $result instanceof Success && array_key_exists($result->value, $this->membersByKey);
     }
 
     /**
@@ -141,12 +141,12 @@ final readonly class ImmutableSet implements Value
      */
     public function with(Value|UnitEnum|string|int $member): Success|Failure
     {
-        $key = Key::of($member);
-        if (! $key instanceof Success) {
-            return $key;
+        $result = Key::of($member);
+        if (! $result instanceof Success) {
+            return $result;
         }
 
-        return Success::of(self::holding($this->membersByKey + [$key->value => $member]));
+        return Success::of(self::holding($this->membersByKey + [$result->value => $member]));
     }
 
     /**
@@ -158,12 +158,12 @@ final readonly class ImmutableSet implements Value
      */
     public function without(Value|UnitEnum|string|int $member): self
     {
-        $key = Key::of($member);
-        if (! $key instanceof Success) {
+        $result = Key::of($member);
+        if (! $result instanceof Success) {
             return $this;
         }
 
-        return self::holding(array_diff_key($this->membersByKey, [$key->value => $member]));
+        return self::holding(array_diff_key($this->membersByKey, [$result->value => $member]));
     }
 
     /**
@@ -330,15 +330,15 @@ final readonly class ImmutableSet implements Value
     {
         // Grouping the keys the members are held under, not the members, so that each group is
         // built from what is already keyed.
-        $groups = ImmutableMap::fromListGroupedBy(
+        $result = ImmutableMap::fromListGroupedBy(
             list: ImmutableList::fromArray(array_keys($this->membersByKey)),
             keyOf: fn (string $key): Value|UnitEnum|string|int => $keyOf($this->membersByKey[$key]),
         );
-        if (! $groups instanceof Success) {
-            return $groups;
+        if (! $result instanceof Success) {
+            return $result;
         }
 
-        return Success::of($groups->value->mapValues(
+        return Success::of($result->value->mapValues(
             fn (ImmutableList $keys): self => self::holding(array_combine(
                 keys: $keys->items,
                 values: array_map(fn (string $key): Value|UnitEnum|string|int => $this->membersByKey[$key], $keys->items),

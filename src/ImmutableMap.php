@@ -67,16 +67,16 @@ final readonly class ImmutableMap implements Value
     {
         $held = [];
         foreach ($entries->items as $item) {
-            $key = Key::of($item->key);
-            if (! $key instanceof Success) {
-                return $key;
+            $result = Key::of($item->key);
+            if (! $result instanceof Success) {
+                return $result;
             }
 
-            if (array_key_exists($key->value, $held)) {
+            if (array_key_exists($result->value, $held)) {
                 return Failure::of(ImmutableMapError::DuplicateKey);
             }
 
-            $held[$key->value] = $item;
+            $held[$result->value] = $item;
         }
 
         return Success::of(self::holding($held));
@@ -101,13 +101,13 @@ final readonly class ImmutableMap implements Value
         $groups = [];
         foreach ($list->items as $item) {
             $groupKey = $keyOf($item);
-            $key = Key::of($groupKey);
-            if (! $key instanceof Success) {
-                return $key;
+            $result = Key::of($groupKey);
+            if (! $result instanceof Success) {
+                return $result;
             }
 
-            $keys += [$key->value => $groupKey];
-            $groups[$key->value][] = $item;
+            $keys += [$result->value => $groupKey];
+            $groups[$result->value][] = $item;
         }
 
         return Success::of(self::holding(array_combine(
@@ -177,14 +177,14 @@ final readonly class ImmutableMap implements Value
      */
     public function with(Value|UnitEnum|string|int $key, mixed $value): Success|Failure
     {
-        $keyOfKey = Key::of($key);
-        if (! $keyOfKey instanceof Success) {
-            return $keyOfKey;
+        $result = Key::of($key);
+        if (! $result instanceof Success) {
+            return $result;
         }
 
         return Success::of(self::holding(array_replace(
             $this->entriesByKey,
-            [$keyOfKey->value => ImmutableMapEntry::of($key, $value)],
+            [$result->value => ImmutableMapEntry::of($key, $value)],
         )));
     }
 
@@ -240,12 +240,12 @@ final readonly class ImmutableMap implements Value
      */
     public function without(Value|UnitEnum|string|int $key): self
     {
-        $keyOfKey = Key::of($key);
-        if (! $keyOfKey instanceof Success) {
+        $result = Key::of($key);
+        if (! $result instanceof Success) {
             return $this;
         }
 
-        return self::holding(array_diff_key($this->entriesByKey, [$keyOfKey->value => $key]));
+        return self::holding(array_diff_key($this->entriesByKey, [$result->value => $key]));
     }
 
     /**
@@ -434,11 +434,11 @@ final readonly class ImmutableMap implements Value
      */
     private function entry(Value|UnitEnum|string|int $key): ?ImmutableMapEntry
     {
-        $keyOfKey = Key::of($key);
-        if (! $keyOfKey instanceof Success) {
+        $result = Key::of($key);
+        if (! $result instanceof Success) {
             return null;
         }
 
-        return $this->entriesByKey[$keyOfKey->value] ?? null;
+        return $this->entriesByKey[$result->value] ?? null;
     }
 }
