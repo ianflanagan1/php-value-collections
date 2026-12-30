@@ -81,10 +81,9 @@ from the root package.
 - This project's tests compare with `EqualityAssertion::assertEqual()`, never `assertEquals()`, or `assertSame()` on an object or an array that holds one.
 - Every function that can fail, private helpers among them, returns php-result-type's `Success<T>|Failure<E>`, `Success::of($value)` or `Failure::of($error)`; none returns `T|SomeError`. A caller tells the two apart with `instanceof Success`, which keeps the type arguments of a union, and passes a `Failure` on as it is. An error type implements `ResultErrorInterface`, which extends `Value`: an enum implements it, and a sealed union's interface extends it. Tests assert a failure with `EqualityAssertion::assertEqual(Failure::of(...), ...)`, and unwrap a success by failing the test when it isn't `instanceof Success`.
 
-Parallel agent sessions each work in a slot of the worktree pool
-(`task pool:start`; see `~/projects/go/pool-worktrees/README.md`), configured by
-`.config/pool-worktrees.toml`. A slot is at `~/pool-worktrees/php/php-value-collections/slot-NN`,
-so a path to anything outside the repository must not be relative:
-`devbox.json` and `composer.json` both name the preset through `$HOME`, as `composer.json` does the libraries it requires, and each slot installs its own `vendor/` from `composer.lock`.
+Parallel agent sessions each work in a pool worktree (see `~/projects/go/pool-worktrees/README.md`),
+so a path to anything outside the repository must not be relative: `devbox.json` and `composer.json`
+both name the preset through `$HOME`, as `composer.json` does the libraries it requires, and each
+pool worktree installs its own `vendor/` from `composer.lock`.
 
 @~/projects/go/pool-worktrees/AGENT.md
