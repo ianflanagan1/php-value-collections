@@ -415,7 +415,7 @@ final class ImmutableMapTest extends TestCase
                 value: 3,
             )],
         );
-        $passes = static fn (ImmutableMapEntry $entry): bool => $entry->key !== 'a' && $entry->value < 3;
+        $passes = static fn (ImmutableMapEntry $entry): bool => $entry->key !== 'a' && $entry->value !== 3;
 
         $partition = $map->partition($passes);
 
@@ -481,10 +481,7 @@ final class ImmutableMapTest extends TestCase
     {
         EqualityAssertion::assertEqual(
             expected: Failure::of(KeyError::NotANumber),
-            actual: ImmutableMap::fromListGroupedBy(
-                list: ImmutableList::fromArray([1]),
-                keyOf: static fn (int $n): Reading => Reading::of(NAN),
-            ),
+            actual: ImmutableMap::fromListGroupedBy(ImmutableList::fromArray([1]), static fn (): Reading => Reading::of(NAN)),
         );
     }
 
@@ -511,7 +508,7 @@ final class ImmutableMapTest extends TestCase
             expected: Failure::of(ImmutableMapError::DuplicateKey),
             actual: ImmutableMap::fromListIndexedBy(
                 list: ImmutableList::fromArray([1, 2]),
-                keyOf: static fn (int $n): string => 'same',
+                keyOf: static fn (): string => 'same',
             ),
         );
     }

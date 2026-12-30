@@ -673,7 +673,12 @@ final readonly class ImmutableList implements Value
             return strcmp($a, $b);
         }
 
-        return [is_string($a), $a] <=> [is_string($b), $b];
+        if (is_int($a) && is_int($b)) {
+            return $a <=> $b;
+        }
+
+        // An integer comes before a string
+        return strcmp(get_debug_type($a), get_debug_type($b));
     }
 
     /**

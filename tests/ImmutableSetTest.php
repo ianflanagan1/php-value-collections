@@ -466,7 +466,7 @@ final class ImmutableSetTest extends TestCase
     {
         EqualityAssertion::assertEqual(
             expected: Failure::of(KeyError::NotANumber),
-            actual: $this->set([1])->map(static fn (int $n): Reading => Reading::of(NAN)),
+            actual: $this->set([1])->map(static fn (): Reading => Reading::of(NAN)),
         );
     }
 
@@ -518,7 +518,7 @@ final class ImmutableSetTest extends TestCase
     {
         EqualityAssertion::assertEqual(
             expected: Failure::of(KeyError::NotANumber),
-            actual: $this->set([1])->groupBy(static fn (int $n): Reading => Reading::of(NAN)),
+            actual: $this->set([1])->groupBy(static fn (): Reading => Reading::of(NAN)),
         );
     }
 

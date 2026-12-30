@@ -395,7 +395,7 @@ final class ImmutableBagTest extends TestCase
     {
         EqualityAssertion::assertEqual(
             expected: Failure::of(KeyError::NotANumber),
-            actual: $this->bag([1])->map(static fn (int $n): Reading => Reading::of(NAN)),
+            actual: $this->bag([1])->map(static fn (): Reading => Reading::of(NAN)),
         );
     }
 

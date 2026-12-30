@@ -235,7 +235,7 @@ final class ImmutableListTest extends TestCase
         );
         EqualityAssertion::assertEqual(
             expected: Failure::of(KeyError::NotANumber),
-            actual: $this->list([1])->uniqueBy(static fn (int $n): Reading => Reading::of(NAN)),
+            actual: $this->list([1])->uniqueBy(static fn (): Reading => Reading::of(NAN)),
         );
     }
 
