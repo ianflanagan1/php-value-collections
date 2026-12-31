@@ -657,6 +657,8 @@ final readonly class ImmutableList implements Value
 
     /**
      * How many elements the list holds.
+     *
+     * @return int<0, max>
      */
     public function size(): int
     {
