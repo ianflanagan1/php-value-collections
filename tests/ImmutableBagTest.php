@@ -442,6 +442,14 @@ final class ImmutableBagTest extends TestCase
         );
     }
 
+    public function test_grouping_a_bag_by_a_key_that_no_map_can_hold_fails(): void
+    {
+        EqualityAssertion::assertEqual(
+            expected: Failure::of(KeyError::NotANumber),
+            actual: $this->bag([1])->groupBy(static fn (): Reading => Reading::of(NAN)),
+        );
+    }
+
     public function test_a_bag_is_empty_when_it_holds_no_member(): void
     {
         $this->assertTrue(ImmutableBag::empty()->isEmpty());
